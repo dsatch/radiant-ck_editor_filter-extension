@@ -1,0 +1,11 @@
+en:
+  radiant_ck_editor_filter:
+    settings: "CKEditor"
+    kept_as_html: "CKEditor would move or change the Radius tag %{tag} in this text, so it's shown as HTML."
+    about:
+      contents_css: "The stylesheet the editor's text is shown with, such as the site's own; blank for none"
+      special_characters: "Extra special characters for the editor, separated by spaces, such as ā Ā ē Ē ✓"
+  config:
+    ck_editor:
+      contents_css: "Editing stylesheet"
+      special_characters: "Extra special characters"

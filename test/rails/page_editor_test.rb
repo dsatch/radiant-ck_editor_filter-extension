@@ -1,0 +1,109 @@
+require "rails/test_helper"
+
+module RadiantCkEditorFilter
+  # The editor's control on the page edit page: one for each part,
+  # watching that part's text box and filter select.
+  class PageEditorTest < ActionDispatch::IntegrationTest
+    include AdminPages
+
+    setup do
+      @page = Page.create!(title: "Home", slug: "/", breadcrumb: "Home", status_id: Status[:published].id)
+      @page.parts.create!(name: "body", filter_id: "CKEditor", content: "<p>Hi</p>")
+      @page.parts.create!(name: "side bar", content: "Plain")
+      admin_sign_in
+    end
+
+    test "each part has the editor's control, beside its filter select, with CKEditor among the filters" do
+      get "/admin/pages/#{@page.id}/edit"
+      assert_response :success
+      assert_select "#part_body_filter_id option[selected]", "CKEditor"
+      assert_select "#part_side-bar_filter_id option", "CKEditor"
+      assert_select "#part-body p span.ck_editor_control"
+      assert_select "#part-side-bar p span.ck_editor_control"
+      controls = editor_controls
+      assert_equal [%w[part_body_content part_body_filter_id], %w[part_side-bar_content part_side-bar_filter_id]],
+                   controls.map { _1.values_at("textarea", "select") }
+      controls.each do |control|
+        assert_select "textarea##{control["textarea"]}"
+        assert_select "select##{control["select"]}"
+      end
+    end
+
+    test "the control carries the site's editor settings" do
+      Radiant::Config["ck_editor.contents_css"] = "/css/2019-shared-with-ckeditor.css"
+      Radiant::Config["ck_editor.special_characters"] = "ā Ā ē Ē ✓ ā"
+      get "/admin/pages/#{@page.id}/edit"
+      control = editor_controls.first
+      assert_equal "/css/2019-shared-with-ckeditor.css", control["contents-css"]
+      assert_equal %w[ā Ā ē Ē ✓], JSON.parse(control["special-characters"])
+    end
+
+    test "the control carries the note for a text CKEditor would change, with a place for the tag" do
+      get "/admin/pages/#{@page.id}/edit"
+      assert_equal "CKEditor would move or change the Radius tag %{tag} in this text, so it's shown as HTML.",
+                   editor_controls.first["kept-as-html"]
+    end
+
+    test "with no settings, no stylesheet and no extra characters" do
+      get "/admin/pages/#{@page.id}/edit"
+      control = editor_controls.first
+      assert_equal "", control["contents-css"]
+      assert_equal [], JSON.parse(control["special-characters"])
+    end
+
+    test "the editor's styles come once in the head, and its scripts through the importmap" do
+      get "/admin/pages/#{@page.id}/edit"
+      assert_select "head link[rel=stylesheet][href*='ckeditor5/ckeditor5']", 1
+      importmap = JSON.parse(css_select("script[type=importmap]").first.text)["imports"]
+      assert_match %r{/ckeditor5/ckeditor5(-\w+)?\.js\z}, importmap.fetch("ckeditor5")
+      assert_match %r{/radiant_ck_editor_filter/editor(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/editor")
+      assert_match %r{/radiant_ck_editor_filter/radius(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius")
+      assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
+    end
+
+    test "the editor's script isn't preloaded: the controller loads it when an editor starts" do
+      get "/admin/pages"
+      assert_response :success
+      assert_select "link[rel=modulepreload][href*='controllers/ck_editor_controller']", 1
+      assert_select "link[rel=modulepreload][href*='ckeditor5']", 0
+      assert_select "link[rel=modulepreload][href*='radiant_ck_editor_filter/']", 0
+      assert_select "link[rel=stylesheet][href*='ckeditor5']", 0
+    end
+
+    test "the editor's script, styles and controller are served" do
+      get "/admin/pages/#{@page.id}/edit"
+      importmap = JSON.parse(css_select("script[type=importmap]").first.text)["imports"]
+      stylesheet = css_select("head link[href*='ckeditor5/ckeditor5']").first["href"]
+      paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
+                                  "controllers/ck_editor_controller") << stylesheet
+      paths.each do |path|
+        get path
+        assert_response :success, path
+      end
+      get importmap.fetch("radiant_ck_editor_filter/editor")
+      assert_includes response.body, 'from "ckeditor5"'
+      assert_includes response.body, 'from "radiant_ck_editor_filter/radius"'
+      get importmap.fetch("controllers/ck_editor_controller")
+      assert_includes response.body, 'import("radiant_ck_editor_filter/editor")'
+      refute_match(/["']ckeditor5["']/, response.body, "the controller doesn't load CKEditor itself")
+    end
+
+    test "a new page's parts have the control too" do
+      Radiant::Config["defaults.page.parts"] = "body, extended"
+      get "/admin/pages/#{@page.id}/children/new"
+      assert_response :success
+      assert_equal %w[part_body_content part_extended_content], editor_controls.map { _1["textarea"] }
+      editor_controls.each { assert_select "textarea##{_1["textarea"]}" }
+    end
+
+    test "a page saved with the filter keeps the editor's text as written" do
+      html = %(<p>Tēnā koe</p>\n<r:children:each><r:title /></r:children:each>)
+      part = @page.parts.find_by(name: "body")
+      patch "/admin/pages/#{@page.id}", params: { page: { title: "Home", slug: "/", breadcrumb: "Home",
+                                                          parts_attributes: { "0" => { id: part.id, name: "body", filter_id: "CKEditor", content: html } } } }
+      assert_response :redirect
+      assert_equal html, part.reload.content
+      assert_equal "CKEditor", part.filter_id
+    end
+  end
+end

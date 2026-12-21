@@ -1,0 +1,4 @@
+<h4><%= t "radiant_ck_editor_filter.settings" %></h4>
+<% RadiantCkEditorFilter::Settings::KEYS.each do |key| %>
+  <p class="ruled"><%= show_config key %></p>
+<% end %>

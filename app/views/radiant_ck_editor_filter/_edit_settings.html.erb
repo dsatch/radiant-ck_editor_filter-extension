@@ -1,0 +1,6 @@
+<fieldset id="ck_editor_settings">
+  <legend><%= t "radiant_ck_editor_filter.settings" %></legend>
+  <% RadiantCkEditorFilter::Settings::KEYS.each do |key| %>
+    <p><%= edit_config key %> <span class="desc"><%= t "radiant_ck_editor_filter.about.#{key.split('.').last}" %></span></p>
+  <% end %>
+</fieldset>

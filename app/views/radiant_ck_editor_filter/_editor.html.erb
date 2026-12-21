@@ -1,0 +1,20 @@
+<%# The editor for one text box, when its filter select says CKEditor
+    (ck_editor_controller.js). textarea and select: their ids. %>
+<% content_for :page_css do %>
+  <% unless @ck_editor_styles_added %>
+    <%= stylesheet_link_tag "ckeditor5/ckeditor5" %>
+    <style>
+      .ck-editor__editable_inline { min-height: 500px; }
+      #content form .ck.ck-editor { clear: both; } /* below the message form's floated filter select */
+      .ck-content code.radius-tag { font: 0.85em/1.5 monospace; color: #6a3d00; background: #fff4d6; border: 1px solid #e8c77a; border-radius: 3px; padding: 0 3px; }
+      #content form label.ck.ck-voice-label { display: none; } /* over Radiant's #tab_control .pages .page label */
+      #content p.ck_editor_note { color: #8a4b00; margin: 0.5em 0; }
+    </style>
+    <% @ck_editor_styles_added = true %>
+  <% end %>
+<% end %>
+<span class="ck_editor_control" hidden data-controller="ck-editor"
+      data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
+      data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"
+      data-ck-editor-special-characters-value="<%= RadiantCkEditorFilter::Settings.special_characters(Radiant.config["ck_editor.special_characters"]).to_json %>"
+      data-ck-editor-kept-as-html-value="<%= t "radiant_ck_editor_filter.kept_as_html", tag: "%{tag}" %>"></span>

@@ -1,0 +1,8 @@
+# The controller that puts CKEditor in place of a text box whose filter is
+# CKEditor; the editor's set-up and CKEditor 5's browser build, which the
+# controller loads when an editor starts, so they aren't preloaded on
+# every admin page.
+pin_all_from RadiantCkEditorFilter::Engine.root.join("app/javascript/controllers"), under: "controllers"
+pin "radiant_ck_editor_filter/editor", to: "radiant_ck_editor_filter/editor.js", preload: false
+pin "radiant_ck_editor_filter/radius", to: "radiant_ck_editor_filter/radius.js", preload: false
+pin "ckeditor5", to: "ckeditor5/ckeditor5.js", preload: false
