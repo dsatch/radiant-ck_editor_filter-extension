@@ -1,0 +1,17 @@
+<%# The small editor in place of a text box on a page of the public site,
+    for text that's then cleaned with RadiantCkEditorFilter::MemberText.
+    Rendered after the text box.
+    textarea: its id.
+    flag: the name of a field sent as "1" when the text came from the
+      editor. Without it, the text was typed in the plain text box.
+    html: the text as HTML, if what's in the text box is plain text.
+    note: the id of a note about the text box, removed once the editor's
+      in place. %>
+<%= stylesheet_link_tag "ckeditor5/ckeditor5" %>
+<style>
+  .ck-editor__editable_inline { min-height: 15em; }
+</style>
+<%= tag.span(class: "member_editor", hidden: true,
+             data: { member_editor: true, textarea:, flag:, html: local_assigns[:html], note: local_assigns[:note],
+                     ckeditor: asset_path("ckeditor5/ckeditor5.js") }) %>
+<script type="module" src="<%= asset_path("radiant_ck_editor_filter/member_editor.js") %>"></script>

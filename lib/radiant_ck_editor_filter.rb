@@ -1,3 +1,4 @@
 require "radiant_ck_editor_filter/version"
 require "radiant_ck_editor_filter/settings"
+require "radiant_ck_editor_filter/member_text"
 require "radiant_ck_editor_filter/engine" if defined?(Rails::Engine)

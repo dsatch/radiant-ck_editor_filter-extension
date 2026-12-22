@@ -35,6 +35,7 @@ module RadiantCkEditorFilter
 
     config.to_prepare do
       CkEditorFilter # as before, so it's among the filters
+      MemberTextFilter
       RadiantCkEditorFilter::Settings.register(::Radiant::Config.definitions)
       RadiantCkEditorFilter::Engine.add_admin_regions
     end

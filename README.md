@@ -50,6 +50,28 @@ note naming the tag. The same check runs when the Source view is closed: if
 the HTML written there wouldn't survive, the editor closes and the text box
 has that HTML.
 
+## A small editor for members
+
+For text members write on the public site, such as the membership manager's
+branch messages, there's an editor with a few buttons: bold, italic,
+underline, lists, links, undo and redo. After the form's text box:
+
+```erb
+<%= render "radiant_ck_editor_filter/member_editor", textarea: "message_body", flag: "formatted" %>
+```
+
+It needs nothing in the site's layout. The form sends the `flag` field as
+"1" when the text came from the editor; without JavaScript the plain text
+box is used, and the field isn't sent. `html` gives the editor its text when
+the text box has plain text, and `note` is the id of a note to remove when
+the editor starts.
+
+Clean what's sent with `RadiantCkEditorFilter::MemberText.clean(text)`, or
+show it with the "Formatted Text" filter, which does the same. Only what the
+buttons make is kept, and links only to `http`, `https` and `mailto`
+addresses. Other HTML and all Radius tags are removed, and web addresses in
+the text become links.
+
 ## What changed from the CKEditor 4 version
 
 Kept: the toolbar's buttons, in CKEditor 5's terms (headings, bold,
