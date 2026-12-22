@@ -6,12 +6,19 @@
       editor. Without it, the text was typed in the plain text box.
     html: the text as HTML, if what's in the text box is plain text.
     note: the id of a note about the text box, removed once the editor's
-      in place. %>
+      in place.
+    rich: true for headings, quotes, alignment, images and tables too. The
+      page using it must then clean the text itself, since MemberText
+      doesn't keep those. %>
 <%= stylesheet_link_tag "ckeditor5/ckeditor5" %>
 <style>
   .ck-editor__editable_inline { min-height: 15em; }
+  <%# On an admin page, as in _editor. %>
+  #content form .ck-content a { color: #06c; }
+  #content form label.ck.ck-voice-label { display: none; }
 </style>
 <%= tag.span(class: "member_editor", hidden: true,
              data: { member_editor: true, textarea:, flag:, html: local_assigns[:html], note: local_assigns[:note],
+                     rich: local_assigns[:rich].presence,
                      ckeditor: asset_path("ckeditor5/ckeditor5.js") }) %>
 <script type="module" src="<%= asset_path("radiant_ck_editor_filter/member_editor.js") %>"></script>

@@ -71,7 +71,11 @@ module RadiantCkEditorFilter
       get page.at("script[type=module]")["src"]
       refute_match(/^import /, response.body, "it needs no importmap")
       bare = ApplicationController.render(partial: "radiant_ck_editor_filter/member_editor", locals: { textarea: "b", flag: "f" })
-      assert_nil Nokogiri::HTML5.fragment(bare).at("[data-member-editor]")["data-html"]
+      bare = Nokogiri::HTML5.fragment(bare).at("[data-member-editor]")
+      assert_nil bare["data-html"]
+      assert_nil bare["data-rich"]
+      rich = ApplicationController.render(partial: "radiant_ck_editor_filter/member_editor", locals: { textarea: "b", flag: "f", rich: true })
+      assert Nokogiri::HTML5.fragment(rich).at("[data-member-editor]")["data-rich"]
     end
   end
 end

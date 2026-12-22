@@ -72,6 +72,12 @@ buttons make is kept, and links only to `http`, `https` and `mailto`
 addresses. Other HTML and all Radius tags are removed, and web addresses in
 the text become links.
 
+With `rich: true` it also has headings, strikethrough, quotes, alignment,
+images and tables, for the forum extension. `MemberText` doesn't keep those,
+so the page must clean the text itself. To put HTML at the cursor, such as
+an attached picture, send the text box a cancelable `member-editor:insert`
+event with it as `detail.html`.
+
 ## What changed from the CKEditor 4 version
 
 Kept: the toolbar's buttons, in CKEditor 5's terms (headings, bold,
