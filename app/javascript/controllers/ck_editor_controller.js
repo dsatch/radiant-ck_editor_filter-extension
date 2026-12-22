@@ -19,7 +19,8 @@ export default class extends Controller {
   connect() {
     this.select = document.getElementById(this.selectValue)
     this.textarea = document.getElementById(this.textareaValue)
-    if (!this.select || !this.textarea) return
+    // A page part can have another kind of field, such as one line of text.
+    if (!this.select || !(this.textarea instanceof HTMLTextAreaElement)) return
 
     this.toggle = this.toggle.bind(this)
     this.select.addEventListener("change", this.toggle)

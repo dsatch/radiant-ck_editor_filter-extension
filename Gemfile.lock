@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/dsatch/radiant-reader-extension.git
-  revision: 952bd016817c34d54a41818ea7230095a1f9ef70
+  revision: f0c1b9756802f56de1b2651ea0a060490f562952
   branch: rails8
   specs:
     radiant_reader (4.0.0.alpha)
