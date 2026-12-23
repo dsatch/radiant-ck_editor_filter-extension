@@ -27,12 +27,15 @@ export default class extends Controller {
     this.reportChanges = this.reportChanges.bind(this)
     this.form = this.textarea.form
     this.form?.addEventListener("unsaved-changes:check", this.reportChanges)
+    this.giveText = this.giveText.bind(this)
+    this.form?.addEventListener("formdata", this.giveText)
     this.toggle()
   }
 
   disconnect() {
     this.select?.removeEventListener("change", this.toggle)
     this.form?.removeEventListener("unsaved-changes:check", this.reportChanges)
+    this.form?.removeEventListener("formdata", this.giveText)
     this.stop()
   }
 
@@ -65,6 +68,12 @@ export default class extends Controller {
   // the editor's own as it started, since it tidies the text box's HTML.
   reportChanges(event) {
     if (this.editor && this.editor.getData() !== this.startText) event.detail.changed = true
+  }
+
+  // CKEditor fills in the text box only when the form is sent. Radiant's
+  // Preview reads the form without sending it, so it gets the text here.
+  giveText(event) {
+    if (this.editor && this.textarea.name) event.formData.set(this.textarea.name, this.editor.getData())
   }
 
   // value: the text box's text, in place of the editor's.
