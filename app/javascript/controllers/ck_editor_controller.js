@@ -49,10 +49,18 @@ export default class extends Controller {
       })
       if (!editor) return this.showNote(changed)
       this.editor = editor
+      this.startText = editor.getData()
       if (this.select.value !== this.filterValue) await this.stop()
     } finally {
       this.starting = false
     }
+  }
+
+  // Whether the text has been changed in the editor, its Source view
+  // included, for other scripts to ask. Compared with the editor's own text
+  // as it started, since it tidies the text box's HTML.
+  get changed() {
+    return !!this.editor && this.editor.getData() !== this.startText
   }
 
   // value: the text box's text, in place of the editor's.
