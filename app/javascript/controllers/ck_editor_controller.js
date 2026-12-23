@@ -24,11 +24,15 @@ export default class extends Controller {
 
     this.toggle = this.toggle.bind(this)
     this.select.addEventListener("change", this.toggle)
+    this.reportChanges = this.reportChanges.bind(this)
+    this.form = this.textarea.form
+    this.form?.addEventListener("unsaved-changes:check", this.reportChanges)
     this.toggle()
   }
 
   disconnect() {
     this.select?.removeEventListener("change", this.toggle)
+    this.form?.removeEventListener("unsaved-changes:check", this.reportChanges)
     this.stop()
   }
 
@@ -56,11 +60,11 @@ export default class extends Controller {
     }
   }
 
-  // Whether the text has been changed in the editor, its Source view
-  // included, for other scripts to ask. Compared with the editor's own text
-  // as it started, since it tidies the text box's HTML.
-  get changed() {
-    return !!this.editor && this.editor.getData() !== this.startText
+  // Radiant's reminder about unsaved changes asks the form's editors whether
+  // they have any. The text, the Source view's included, is compared with
+  // the editor's own as it started, since it tidies the text box's HTML.
+  reportChanges(event) {
+    if (this.editor && this.editor.getData() !== this.startText) event.detail.changed = true
   }
 
   // value: the text box's text, in place of the editor's.
