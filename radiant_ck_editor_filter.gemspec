@@ -9,7 +9,7 @@ Gem::Specification.new do |spec|
   spec.description = "The Radiant CKEditor filter extension on Rails 8, with CKEditor 5."
   # The extension's own code is MIT; the CKEditor it bundles
   # (vendor/javascript/ckeditor5) is GPL-2.0-or-later.
-  spec.license     = "MIT AND GPL-2.0-or-later"
+  spec.licenses    = [ "MIT", "GPL-2.0-or-later" ]
 
   spec.required_ruby_version = ">= 3.3"
 
