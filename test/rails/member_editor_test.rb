@@ -75,7 +75,14 @@ module RadiantCkEditorFilter
       assert_nil bare["data-html"]
       assert_nil bare["data-rich"]
       rich = ApplicationController.render(partial: "radiant_ck_editor_filter/member_editor", locals: { textarea: "b", flag: "f", rich: true })
-      assert Nokogiri::HTML5.fragment(rich).at("[data-member-editor]")["data-rich"]
+      rich = Nokogiri::HTML5.fragment(rich).at("[data-member-editor]")
+      assert rich["data-rich"]
+      assert_empty rich.attributes.keys.grep(/upload/)
+      upload = { url: "/pictures", types: %w[jpeg png] }
+      html = ApplicationController.render(partial: "radiant_ck_editor_filter/member_editor", locals: { textarea: "b", flag: "f", rich: true, upload: })
+      control = Nokogiri::HTML5.fragment(html).at("[data-member-editor]")
+      assert_equal ["/pictures", "jpeg png"], [control["data-upload"], control["data-upload-types"]]
+      assert_predicate control["data-upload-token"], :present?
     end
   end
 end

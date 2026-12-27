@@ -9,7 +9,10 @@
       in place.
     rich: true for headings, quotes, alignment, images and tables too. The
       page using it must then clean the text itself, since MemberText
-      doesn't keep those. %>
+      doesn't keep those.
+    upload: with rich, where to send pictures pasted, dragged in or chosen:
+      { url:, types: } (see member_editor.js). The page must check who
+      sends them, and what they are. %>
 <%= stylesheet_link_tag "ckeditor5/ckeditor5" %>
 <style>
   .ck-editor__editable_inline { min-height: 15em; }
@@ -20,5 +23,7 @@
 <%= tag.span(class: "member_editor", hidden: true,
              data: { member_editor: true, textarea:, flag:, html: local_assigns[:html], note: local_assigns[:note],
                      rich: local_assigns[:rich].presence,
+                     upload: local_assigns.dig(:upload, :url), upload_types: local_assigns.dig(:upload, :types)&.join(" "),
+                     upload_token: (form_authenticity_token if local_assigns[:upload]),
                      ckeditor: asset_path("ckeditor5/ckeditor5.js") }) %>
 <script type="module" src="<%= asset_path("radiant_ck_editor_filter/member_editor.js") %>"></script>
