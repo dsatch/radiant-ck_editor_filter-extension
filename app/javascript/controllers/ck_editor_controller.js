@@ -1,8 +1,7 @@
 // CKEditor 5 in place of a text box while its filter select says CKEditor,
 // as radiant.ckeditor.js did with CKEditor 4. Choosing another filter puts
-// the text box back, with the editor's text. The editor's
-// set-up is in radiant_ck_editor_filter/editor.js, loaded when an editor
-// first starts.
+// the text box back, with the editor's text. The editor's set-up is in
+// radiant_ck_editor_filter/editor.js, loaded when an editor first starts.
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
@@ -12,7 +11,8 @@ export default class extends Controller {
     filter: { type: String, default: "CKEditor" },
     contentsCss: String,
     specialCharacters: Array,
-    radiusWords: Object
+    radiusWords: Object,
+    filesWords: Object
   }
 
   connect() {
@@ -50,7 +50,8 @@ export default class extends Controller {
       this.editor = await createEditor(this.textarea, {
         contentsCss: this.contentsCssValue,
         specialCharacters: this.specialCharactersValue,
-        radiusWords: this.radiusWordsValue
+        radiusWords: this.radiusWordsValue,
+        filesWords: this.filesWordsValue
       })
       this.startText = this.editor.getData()
       if (this.select.value !== this.filterValue) await this.stop()

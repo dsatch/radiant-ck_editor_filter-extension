@@ -55,6 +55,18 @@ With CKEditor 4, people put a `<span>` or a comment (`<!--<r:title />-->`)
 round a tag to keep it from being changed. Neither is needed now, and tags
 that have them still work.
 
+## Pictures and files
+
+With the [assets extension](https://github.com/dsatch/radiant-clipped-extension)
+installed, the toolbar has a button to choose a picture or file from Assets,
+on pages and messages. Pictures can also be dropped or pasted into the text:
+they're saved in Assets and shown where they were put. Another kind of file
+opens the upload form, and goes in as a link. The text can be edited while
+files are on their way, and Save waits for them.
+
+Another extension that keeps files can do the same: `files_plugin.js` says
+how.
+
 ## A small editor for members
 
 For text members write on the public site, such as the membership manager's
@@ -94,8 +106,9 @@ alignment with the `image-align-left`, `-center` and `-right` classes;
 pasting as plain text. Tables are written
 without CKEditor 5's `<figure>`, though with a `table` class.
 
-Not kept: the asset bucket button and dragging assets in (Radiant 1's
-paperclipped and clipped extensions), the page preview button (Radiant 1's
+The asset bucket button is now the Assets button (see above).
+
+Not kept: the page preview button (Radiant 1's
 page preview extension), the Styles menu (CKEditor 4's sample styles), and
 the spell-check-as-you-type and paste-from-Word buttons. The browser checks
 the spelling instead, in the languages it's set to. "Paste code" is

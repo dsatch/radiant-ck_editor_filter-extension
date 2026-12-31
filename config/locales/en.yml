@@ -1,6 +1,10 @@
 en:
   radiant_ck_editor_filter:
     settings: "CKEditor"
+    files:
+      choose: "Picture or file from Assets"
+      adding: "Adding…"
+      close: "Close"
     radius:
       change: "Double-click to change this tag"
       box: "Code the editor leaves as it is."

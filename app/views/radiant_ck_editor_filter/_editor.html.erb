@@ -14,6 +14,11 @@
       .ck-content .radius-box button { font: inherit; cursor: pointer; }
       .ck-content .radius-box pre { margin: 0; max-height: 15em; overflow: auto; font: 12px/1.5 monospace; white-space: pre-wrap; color: inherit; background: none; border: 0; }
       .ck.radius-change { padding: 1em; }
+      .ck-content .site-files-place:not(:empty) { font: 13px/1.5 sans-serif; color: #333; background: #e4eefb; border: 1px solid #9dbce4; border-radius: 3px; padding: 0 6px; }
+      .ck-content .site-files-place.site-files-failed { color: #a00; background: #fdeceb; border-color: #e2a19d; }
+      .ck-content .site-files-place button { font: inherit; cursor: pointer; }
+      body:has(.ck-fullscreen__main-wrapper) div.popup-overlay { z-index: 100001; } /* over the editor's full screen */
+      body:has(.ck-fullscreen__main-wrapper) div.popup { z-index: 100002; }
       .ck.radius-change textarea { width: min(40em, 80vw); box-sizing: border-box; font: 13px/1.5 monospace; white-space: pre-wrap; }
       .ck.radius-change p { color: #a00; margin-top: 0.5em; }
       #content form label.ck.ck-voice-label { display: none; } /* over Radiant's #tab_control .pages .page label */
@@ -25,4 +30,5 @@
       data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
       data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"
       data-ck-editor-special-characters-value="<%= RadiantCkEditorFilter::Settings.special_characters(Radiant.config["ck_editor.special_characters"]).to_json %>"
+      data-ck-editor-files-words-value="<%= t("radiant_ck_editor_filter.files").to_json %>"
       data-ck-editor-radius-words-value="<%= t("radiant_ck_editor_filter.radius").to_json %>"></span>

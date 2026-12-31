@@ -6,4 +6,5 @@ pin_all_from RadiantCkEditorFilter::Engine.root.join("app/javascript/controllers
 pin "radiant_ck_editor_filter/editor", to: "radiant_ck_editor_filter/editor.js", preload: false
 pin "radiant_ck_editor_filter/radius", to: "radiant_ck_editor_filter/radius.js", preload: false
 pin "radiant_ck_editor_filter/radius_plugin", to: "radiant_ck_editor_filter/radius_plugin.js", preload: false
+pin "radiant_ck_editor_filter/files_plugin", to: "radiant_ck_editor_filter/files_plugin.js", preload: false
 pin "ckeditor5", to: "ckeditor5/ckeditor5.js", preload: false
