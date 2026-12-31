@@ -1,12 +1,14 @@
-// Radius tags in CKEditor 5 (Dean, 21 December 2026). CKEditor 4 hid them
-// and kept them where they were (protectedSource). CKEditor 5 rebuilds the
-// text as its own document, which has no place for them: hidden as
-// comments, spaces beside them went, a tag on its own was lost, and loop
-// tags around list items moved. So here they're shown as markers in the
-// text (<code class="radius-tag">), which keep their place and spacing,
-// and the editor checks that every tag would come back as it went in
-// (changedRadiusTag); where one wouldn't, as with a loop around list items
-// or table cells, the text stays as HTML in the text box.
+// Radius tags in CKEditor 5 (Dean, 21 and 31 December 2026). CKEditor 4 hid
+// them and kept them where they were (protectedSource). CKEditor 5 rebuilds
+// the text as its own document, which has no place for them, so here each
+// goes in as an element of ours (<radius-tag>), shown as a solid label. A tag
+// in a comment, which people used to hide it from CKEditor 4, is one too.
+//
+// Some CKEditor would still move, such as a loop around list items or table
+// rows, and it drops some things it has no place for, such as a second
+// picture in a figure. So what's in the text is compared before and after
+// (contents), and the smallest part round what changed goes in whole, as a
+// box of code (<radius-box>). Any text can be edited, and nothing's lost.
 //
 // No imports, so it can be tested without a browser.
 
@@ -26,12 +28,23 @@ const BLOCK_CONTAINERS = new Set(["div", "blockquote", "section", "article", "as
 
 export function tokenize(html) {
   return Array.from(String(html ?? "").matchAll(TOKEN), ([text]) => {
-    if (text.startsWith("<!--")) return { type: "comment", text }
+    if (text.startsWith("<!--")) return { type: /<\/?r:[^>]*>/.test(text) ? "radius" : "comment", text }
     if (/^<\/?r:/.test(text)) return { type: "radius", text }
     const tag = text.match(/^<(\/?)([a-zA-Z][^\s\/>]*)/)
     if (tag) return { type: "tag", text, name: tag[2].toLowerCase(), closing: tag[1] === "/", selfClosing: text.endsWith("/>") }
     return { type: "text", text }
   })
+}
+
+const unescapeHtml = (text) =>
+  text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+
+// Every named character, such as &ndash;, where there's a browser to ask.
+function decode(text) {
+  if (!text.includes("&") || typeof document === "undefined") return unescapeHtml(text)
+  const box = document.createElement("textarea")
+  box.innerHTML = text
+  return box.value
 }
 
 // Each token, with the elements it sits inside.
@@ -60,50 +73,97 @@ function side(tokens, index, step) {
   return /\s/.test(step < 0 ? text.at(-1) : text[0]) ? " " : "~"
 }
 
-// Each Radius tag, as written, with what's beside it and the elements it
-// sits inside.
-export function radiusLayout(html) {
-  const tokens = tokenize(html)
-  const layout = []
+// Formatting a tag can sit in. CKEditor writes it in its own order and
+// names (bold in a style becomes <strong>), and visitors see the same.
+const FORMATTING = new Set(["a", "span", "strong", "b", "em", "i", "u", "s", "strike", "del", "ins", "code", "small", "big", "sub", "sup",
+  "font", "label", "abbr", "cite", "mark", "q", "kbd", "samp", "var", "dfn", "time"])
+const place = (stack) => stack.filter((name) => !FORMATTING.has(name)).join(">")
+
+// What has to come back as it went in, in order, and which token it's in:
+// - each Radius tag, with what's beside it and the elements it sits inside
+// - the words, all those up to the next of the others in one
+// - pictures and the like, and links, by address.
+const KEPT = /^(img|iframe|video|audio|source|object|embed|form|input|select|textarea|button|script)$/
+function contents(tokens) {
+  const found = []
+  let words = null, link = null
+  const add = (one) => {
+    if (words) found.push(words)
+    words = null
+    found.push(one)
+  }
   walk(tokens, (token, index, stack) => {
     if (token.type === "radius") {
-      layout.push(`${side(tokens, index, -1)}${token.text}${side(tokens, index, 1)} in ${stack.join(">")}`)
-    } else if (token.type === "tag") {
+      add({ index, radius: true, what: `${side(tokens, index, -1)}${token.text}${side(tokens, index, 1)} in ${place(stack)}` })
+    } else if (token.type === "text") {
+      const text = decode(token.text).replace(/[\s\u00a0\u200b\ufeff]+/g, "")
+      if (!text) return
+      words ??= { index, what: "", starts: [] }
+      words.starts.push([words.what.length, index])
+      words.what += text
+    } else if (token.type === "tag" && !token.closing) {
       for (const tag of token.text.match(RADIUS_TAG) || []) {
-        layout.push(`${tag} in ${[...stack, SAME[token.name] || token.name].join(">")} attribute`)
+        add({ index, radius: true, what: `${tag} in ${place([...stack, token.name])} attribute` })
       }
+      const address = decode(token.text.match(/\s(?:src|href|action|data)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)/i)?.[1] || "").replace(/^["']|["']$/g, "")
+      if (KEPT.test(token.name)) add({ index, what: `<${token.name} ${address}>` })
+      // A link round bold and plain words can come back as one link or two.
+      if (token.name === "a" && address && address !== link && holdsSomething(tokens, index)) add({ index, what: `<a ${link = address}>` })
     }
   })
-  return layout
+  if (words) found.push(words)
+  return found
 }
 
-// The first Radius tag the editor would move, change, drop or add, or null
-// when every one comes back as it went in.
-export function changedRadiusTag(before, after) {
-  const was = radiusLayout(before)
-  const now = radiusLayout(after)
+// CKEditor drops a link with nothing in it, which visitors can't see.
+function holdsSomething(tokens, index) {
+  for (let i = index + 1; i < tokens.length; i++) {
+    const { type, text, name, closing } = tokens[i]
+    if (type === "tag" && name === "a" && closing) return false
+    if (type === "radius" || (type === "text" && decode(text).trim()) || (type === "tag" && KEPT.test(name))) return true
+  }
+  return false
+}
+
+export const radiusLayout = (html) => contents(tokenize(html)).filter(({ radius }) => radius).map(({ what }) => what)
+
+// The token in was that the editor would first move, change, drop or add
+// something at, or null when everything comes back as it went in.
+function firstChange(was, now) {
   for (let i = 0; i < Math.max(was.length, now.length); i++) {
-    if (was[i] !== now[i]) return (was[i] ?? now[i]).match(RADIUS_TAG)[0]
+    if (was[i]?.what === now[i]?.what) continue
+    const one = was[Math.min(i, was.length - 1)]
+    if (!one?.starts || !now[i]?.starts) return one?.index ?? 0
+    // Words: where the first that differ are.
+    let same = 0
+    while (one.what[same] !== undefined && one.what[same] === now[i].what[same]) same++
+    return one.starts.findLast(([start]) => start <= Math.min(same, one.what.length - 1))[1]
   }
   return null
 }
 
-const escapeHtml = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
-const unescapeHtml = (text) =>
-  text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-const encodeTag = (tag) => encodeURIComponent(tag).replace(/[!'()*~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+export const changes = (before, after) => firstChange(contents(tokenize(before)), contents(tokenize(after))) !== null
 
-// Going into the editor: each Radius tag becomes a marker, and one in an
-// attribute (href="<r:url />") a {radius:...} token.
-export function markRadiusTags(html) {
+const encode = (text) => encodeURIComponent(text).replace(/[!'()*~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
+
+const label = (tag, alone) => `<radius-tag data-tag="${encode(tag)}"${alone ? ' data-alone="1"' : ""}></radius-tag>`
+const box = (html) => `<radius-box data-html="${encode(html)}"></radius-box>`
+
+// Going into the editor: each Radius tag becomes a label, one in an
+// attribute (href="<r:url />") a {radius:...} token, and each of boxes, given
+// as [from, to] in the tokens, a box. A label is "alone" where its tag stands
+// between blocks.
+export function markRadiusTags(html, boxes = []) {
   const tokens = tokenize(html)
   let marked = ""
-  walk(tokens, (token, _index, stack) => {
-    if (token.type === "radius") {
-      const block = !stack.length || BLOCK_CONTAINERS.has(stack.at(-1))
-      marked += `<code class="${block ? "radius-tag radius-block" : "radius-tag"}">${escapeHtml(token.text)}</code>`
+  walk(tokens, (token, index, stack) => {
+    const inside = boxes.find(([from, to]) => from <= index && index < to)
+    if (inside) {
+      if (inside[0] === index) marked += box(textOf(tokens, inside))
+    } else if (token.type === "radius") {
+      marked += label(token.text, !stack.length || BLOCK_CONTAINERS.has(stack.at(-1)))
     } else if (token.type === "tag") {
-      marked += token.text.replace(RADIUS_TAG, (tag) => `{radius:${encodeTag(tag)}}`)
+      marked += token.text.replace(RADIUS_TAG, (tag) => `{radius:${encode(tag)}}`)
     } else {
       marked += token.text
     }
@@ -111,18 +171,79 @@ export function markRadiusTags(html) {
   return marked
 }
 
-const CLASSES = `(?:radius-tag radius-block|radius-block radius-tag)`
-const BLOCK_MARKER = `<code class="${CLASSES}">[^<]*</code>`
-const BLOCK_PARAGRAPH = new RegExp(`<p>((?:\\s|&nbsp;)*${BLOCK_MARKER}(?:\\s|&nbsp;|${BLOCK_MARKER})*)</p>`, "g")
-const MARKER = new RegExp(`<code class="(?:radius-tag|${CLASSES})">([^<]*)</code>`, "g")
+const textOf = (tokens, [from, to]) => tokens.slice(from, to).map(({ text }) => text).join("")
 
-// Coming out: the markers back to Radius tags, without the paragraph
-// CKEditor put around one standing between blocks, and without the ids
-// CKEditor gives list items.
+// Radius tags someone pasted or typed as words, as labels.
+export const labelWrittenTags = (html) =>
+  html.replace(/&lt;(\/?r:(?:(?!&gt;|<).)*)&gt;/g, (_all, inside) => label(`<${unescapeHtml(inside)}>`))
+
+const ALONE = `<radius-tag (?=[^>]*data-alone)[^>]*></radius-tag>`
+const ALONE_PARAGRAPH = new RegExp(`<p>((?:\\s|&nbsp;)*${ALONE}(?:\\s|&nbsp;|${ALONE})*)</p>`, "g")
+
+// Coming out: the labels and boxes back to what they were, without the
+// paragraph CKEditor put round a tag standing between blocks, and without
+// the ids CKEditor gives list items.
 export function restoreRadiusTags(html) {
   return String(html ?? "")
-    .replace(BLOCK_PARAGRAPH, (_paragraph, inside) => inside.replace(/&nbsp;/g, " "))
-    .replace(MARKER, (_marker, text) => unescapeHtml(text))
-    .replace(/\{radius:([A-Za-z0-9%._-]*)\}/g, (_token, tag) => decodeURIComponent(tag))
     .replace(/ data-list-item-id="[^"]*"/g, "")
+    .replace(ALONE_PARAGRAPH, (_paragraph, inside) => inside.replace(/&nbsp;/g, " "))
+    .replace(/\{radius:([A-Za-z0-9%._-]*)\}/g, (_token, tag) => decodeURIComponent(tag))
+    .replace(/<radius-(?:tag|box)[^>]* data-(?:tag|html)="([^"]*)"[^>]*><\/radius-(?:tag|box)>/g, (_element, text) => decodeURIComponent(text))
 }
+
+// The parts a box can take the place of: each element, and each Radius tag
+// with what it holds. The smallest first.
+const NOT_BOXED = new Set(["li", "td", "th", "tr", "tbody", "thead", "tfoot", "caption", "colgroup", "dt", "dd", "figcaption"])
+function parts(tokens) {
+  const found = [], open = []
+  const close = (name, to) => {
+    const at = open.findLastIndex((one) => one.name === name)
+    if (at < 0) return
+    if (!FORMATTING.has(name) && !NOT_BOXED.has(name)) found.push([open[at].from, to])
+    open.length = at
+  }
+  tokens.forEach((token, index) => {
+    if (token.type === "tag") {
+      if (token.closing) close(token.name, index + 1)
+      else if (!token.selfClosing && !VOID.has(token.name)) open.push({ name: token.name, from: index })
+    } else if (token.type === "radius") {
+      const [tag, closing, name] = token.text.match(/<(\/?)(r:[^\s>\/]*)[^>]*>/)
+      if (closing) close(name, index + 1)
+      else if (tag.endsWith("/>")) found.push([index, index + 1])
+      else open.push({ name, from: index })
+    }
+  })
+  return found.sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]))
+}
+
+// The text marked for the editor, with a box round each part it would
+// change. roundTrip is what the editor makes of a marked text. A text it
+// can't take any other way is one box.
+export function markForEditor(html, roundTrip) {
+  if (!/[<&]/.test(html)) return html
+  const tokens = tokenize(html), was = contents(tokens), choices = parts(tokens)
+  const changed = (boxes) => firstChange(was, contents(tokenize(restoreRadiusTags(roundTrip(markRadiusTags(html, boxes))))))
+  let boxes = []
+  for (let tries = 0; tries < 200; tries++) {
+    const index = changed(boxes)
+    if (index === null) return markRadiusTags(html, needed(boxes, changed))
+    const size = ([from, to] = [0, 0]) => to - from
+    const now = boxes.find(([from, to]) => from <= index && index < to)
+    const next = choices.find((part) => part[0] <= index && index < part[1] && size(part) > size(now))
+    if (!next) break
+    boxes = [...boxes.filter(([from, to]) => from < next[0] || to > next[1]), next]
+  }
+  return boxed(html)
+}
+
+// A change can show first in what's beside the part at fault, so each box
+// but the last comes off again if the text does without it.
+function needed(boxes, changed) {
+  for (const one of boxes.length > 1 ? boxes : []) {
+    const others = boxes.filter((other) => other !== one)
+    if (changed(others) === null) boxes = others
+  }
+  return boxes
+}
+
+export const boxed = box

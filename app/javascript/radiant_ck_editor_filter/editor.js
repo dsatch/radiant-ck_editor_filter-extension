@@ -3,61 +3,38 @@
 // the ck-editor controller when an editor starts, so the editor's script
 // is only fetched on a page that uses it.
 //
-// Kept from the old set-up: Radius tags keep their place, shown as markers
-// in the text (radius.js; CKEditor 4 hid them), and a text whose tags
-// wouldn't come back as they went in stays as HTML; pasting pastes plain
-// text (forcePasteAsPlainText); the browser's spell checker is off; images
-// align with the image-align-left, -center and -right classes; any HTML is
-// kept (allowedContent); comments are kept; tables are written without
-// CKEditor 5's figure; extra special characters and the editing stylesheet
-// come from the ck_editor.* settings; the toolbar's buttons, in CKEditor
-// 5's terms. Not kept: the asset bucket and preview buttons (Radiant 1's
-// clipped and page preview extensions), Styles (CKEditor 4's sample
-// styles) and the spell-check-as-you-type and paste-from-Word buttons;
-// paste code is now a code block.
+// Kept from the old set-up: Radius tags keep their place, shown as labels
+// and boxes of code (radius_plugin.js; CKEditor 4 hid them); pasting pastes
+// plain text (forcePasteAsPlainText); images align with the
+// image-align-left, -center and -right classes; any HTML is kept
+// (allowedContent); comments are kept; tables are written without CKEditor
+// 5's figure; extra special characters and the editing stylesheet come from
+// the ck_editor.* settings; the toolbar's buttons, in CKEditor 5's terms.
+// Not kept: the asset bucket and preview buttons (Radiant 1's clipped and
+// page preview extensions), Styles (CKEditor 4's sample styles) and the
+// spell-check-as-you-type and paste-from-Word buttons (the browser checks
+// the spelling); paste code is now a code block.
 import {
   ClassicEditor, Plugin, Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript,
   Alignment, List, Indent, BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline,
-  ImageInsertViaUrl, ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine,
-  SpecialCharacters, SpecialCharactersEssentials, Link, Bookmark, FontColor, FontBackgroundColor, SourceEditing,
-  Fullscreen, GeneralHtmlSupport, HtmlComment, PlainTableOutput, plainTextToHtml
+  ImageInsertViaUrl, ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine,
+  SpecialCharacters, SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing,
+  Fullscreen, GeneralHtmlSupport, HtmlComment, PlainTableOutput
 } from "ckeditor5"
-import { markRadiusTags, restoreRadiusTags, changedRadiusTag } from "radiant_ck_editor_filter/radius"
-
-// Radius tags go into the editor as markers and come out as tags; the
-// source view shows them as tags.
-class RadiusTags extends Plugin {
-  init() {
-    const processor = this.editor.data.processor
-    const toView = processor.toView.bind(processor)
-    const toData = processor.toData.bind(processor)
-    processor.toView = (data) => toView(markRadiusTags(data))
-    processor.toData = (fragment) => restoreRadiusTags(toData(fragment))
-  }
-}
-
-// Pasting pastes the text alone.
-class PlainTextPaste extends Plugin {
-  init() {
-    const editor = this.editor
-    editor.editing.view.document.on("clipboardInput", (event, data) => {
-      const text = data.dataTransfer.getData("text/plain")
-      if (text) data.content = editor.data.htmlProcessor.toView(plainTextToHtml(text))
-    }, { priority: "high" })
-  }
-}
+import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [] } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {} } = {}) {
   return {
+    radius: { words: radiusWords },
     licenseKey: "GPL",
     plugins: [
       Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
       BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline, ImageInsertViaUrl,
-      ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
-      SpecialCharactersEssentials, Link, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
-      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, PlainTextPaste,
+      ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine, SpecialCharacters,
+      SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
+      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {
@@ -120,27 +97,8 @@ export async function addContentsCss(url) {
   }
 }
 
-// Starts an editor in place of the text box, unless it would change the
-// text's Radius tags: then the text box stays as it was, and the tag is
-// given as changed. Text written in the Source view is checked when the
-// view closes, and onTagChanged is told the tag and that text.
-export async function createEditor(textarea, { contentsCss, specialCharacters, onTagChanged } = {}) {
+// Starts an editor in place of the text box.
+export async function createEditor(textarea, { contentsCss, ...options } = {}) {
   addContentsCss(contentsCss)
-  const html = textarea.value
-  const editor = await ClassicEditor.create(textarea, editorConfig({ specialCharacters }))
-  const changed = changedRadiusTag(html, editor.getData())
-  if (changed !== null) {
-    await editor.destroy()
-    textarea.value = html
-    return { changed }
-  }
-  editor.editing.view.change((writer) => writer.setAttribute("spellcheck", "false", editor.editing.view.document.getRoot()))
-
-  let source
-  editor.data.on("set", (_event, [data]) => { source = typeof data === "string" ? data : data?.main }, { priority: "high" })
-  editor.data.on("set", () => {
-    const tag = typeof source === "string" ? changedRadiusTag(source, editor.getData()) : null
-    if (tag !== null) setTimeout(() => onTagChanged?.(tag, source))
-  }, { priority: "low" })
-  return { editor }
+  return ClassicEditor.create(textarea, editorConfig(options))
 }

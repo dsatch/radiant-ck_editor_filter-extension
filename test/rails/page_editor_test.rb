@@ -38,10 +38,12 @@ module RadiantCkEditorFilter
       assert_equal %w[ā Ā ē Ē ✓], JSON.parse(control["special-characters"])
     end
 
-    test "the control carries the note for a text CKEditor would change, with a place for the tag" do
+    test "the control carries the words for Radius tags' labels and code boxes" do
       get "/admin/pages/#{@page.id}/edit"
-      assert_equal "CKEditor would move or change the Radius tag %{tag} in this text, so it's shown as HTML.",
-                   editor_controls.first["kept-as-html"]
+      words = JSON.parse(editor_controls.first["radius-words"])
+      used = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/radius_plugin.js")).scan(/words\.(\w+)/).flatten.uniq
+      assert_equal used.sort, words.keys.sort
+      assert_equal "Type one Radius tag, such as <r:title />.", words["notATag"]
     end
 
     test "with no settings, no stylesheet and no extra characters" do
@@ -58,6 +60,7 @@ module RadiantCkEditorFilter
       assert_match %r{/ckeditor5/ckeditor5(-\w+)?\.js\z}, importmap.fetch("ckeditor5")
       assert_match %r{/radiant_ck_editor_filter/editor(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/editor")
       assert_match %r{/radiant_ck_editor_filter/radius(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius")
+      assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
     end
 
@@ -75,14 +78,14 @@ module RadiantCkEditorFilter
       importmap = JSON.parse(css_select("script[type=importmap]").first.text)["imports"]
       stylesheet = css_select("head link[href*='ckeditor5/ckeditor5']").first["href"]
       paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
-                                  "controllers/ck_editor_controller") << stylesheet
+                                  "radiant_ck_editor_filter/radius_plugin", "controllers/ck_editor_controller") << stylesheet
       paths.each do |path|
         get path
         assert_response :success, path
       end
       get importmap.fetch("radiant_ck_editor_filter/editor")
       assert_includes response.body, 'from "ckeditor5"'
-      assert_includes response.body, 'from "radiant_ck_editor_filter/radius"'
+      assert_includes response.body, 'from "radiant_ck_editor_filter/radius_plugin"'
       get importmap.fetch("controllers/ck_editor_controller")
       assert_includes response.body, 'import("radiant_ck_editor_filter/editor")'
       refute_match(/["']ckeditor5["']/, response.body, "the controller doesn't load CKEditor itself")

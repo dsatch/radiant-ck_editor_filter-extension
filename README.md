@@ -36,19 +36,24 @@ On Radiant's settings page, under "CKEditor":
 
 ## Radius tags
 
-CKEditor 4 hid Radius tags and kept them where they were. CKEditor 5 keeps
-text in its own document structure, which has no place for them, so here
-each tag is shown as a marker in the text, such as `<r:title />`, and
-written back as it was. A marker can be moved, deleted or retyped like any
-other text.
+Each Radius tag is shown as a label in the text, such as `<r:title />`, and
+written back as it was. A label moves, copies and deletes whole. It can be
+made bold or put in a link like the words round it. Double-click it, or press
+Enter with it selected, to change the tag. Tags pasted as words become
+labels. To write new ones, use the Source button.
 
-Before the editor opens, it checks that every Radius tag would come back
-exactly where it was. Where one wouldn't, for example a loop tag around list
-items or table cells (`<ul><r:children:each><li>...`), which CKEditor 5
-would move outside the list, the text stays as HTML in the text box, with a
-note naming the tag. The same check runs when the Source view is closed: if
-the HTML written there wouldn't survive, the editor closes and the text box
-has that HTML.
+Some things CKEditor 5 has no place for, and would move or drop: a loop
+round list items or table rows (`<ul><r:children:each><li>...`), or a second
+picture in one `<figure>`. The smallest part round one of these is shown as
+a grey box of code, with an **Edit** button, and is written back as it was.
+The rest of the text is edited as usual. This is worked out each time a text
+goes into the editor, by comparing its tags, words, pictures and links with
+what CKEditor would make of them, so any text can be opened and none of
+these is lost.
+
+With CKEditor 4, people put a `<span>` or a comment (`<!--<r:title />-->`)
+round a tag to keep it from being changed. Neither is needed now, and tags
+that have them still work.
 
 ## A small editor for members
 
@@ -86,13 +91,14 @@ quotes, find and replace, images, tables, horizontal lines, special
 characters, links, anchors as bookmarks, text and background colours, the
 HTML source and full screen); any HTML (`allowedContent`); comments; image
 alignment with the `image-align-left`, `-center` and `-right` classes;
-pasting as plain text; the browser's spell checker off. Tables are written
+pasting as plain text. Tables are written
 without CKEditor 5's `<figure>`, though with a `table` class.
 
 Not kept: the asset bucket button and dragging assets in (Radiant 1's
 paperclipped and clipped extensions), the page preview button (Radiant 1's
 page preview extension), the Styles menu (CKEditor 4's sample styles), and
-the spell-check-as-you-type and paste-from-Word buttons. "Paste code" is
+the spell-check-as-you-type and paste-from-Word buttons. The browser checks
+the spelling instead, in the languages it's set to. "Paste code" is
 now a code block.
 
 ## Tests
@@ -102,7 +108,7 @@ bundle exec rake
 ```
 
 runs the settings rules, the extension inside Radiant (`test/rails`), and,
-where Node is installed, the Radius tag rules (`test/javascript`, with
+where Node is installed, the rules for Radius tags (`test/javascript`, with
 Node's test runner).
 
 ## Licence
