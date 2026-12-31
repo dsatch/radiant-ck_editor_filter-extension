@@ -34,6 +34,10 @@ On Radiant's settings page, under "CKEditor":
   spaces, shown as a "Site" group in the special characters button, such as
   `ā Ā ē Ē ī Ī ō Ō ū Ū ✓`.
 
+- `ck_editor.table_styles`: classes from the site's stylesheet for tables,
+  separated by commas, such as `px1, px4, Floating box = px1 floatbox`. The
+  part before `=` is the name in the menu. See Tables.
+
 ## Radius tags
 
 Each Radius tag is shown as a label in the text, such as `<r:title />`, and
@@ -113,6 +117,14 @@ edge to change its own. The table's width is saved as a share of the space it's
 in, and the columns' as shares of the table. The last button adds a caption, or
 takes it off. A caption with no words isn't saved.
 
+**Table style** gives the table one of the classes in the
+`ck_editor.table_styles` setting, in place of any other from that list. Classes
+that aren't in the list stay on the table. **Remove widths and formatting**, in
+the same menu, takes out inline styles, widths, borders, padding and colours
+from the table, its rows and its cells, so the class says how it looks:
+`<table class="px4">` and plain cells. Headings, merged cells, classes and the
+formatting of the words stay.
+
 ## A small editor for members
 
 For text members write on the public site, such as the membership manager's
@@ -149,7 +161,7 @@ quotes, find and replace, images, tables, horizontal lines, special
 characters, links, anchors as bookmarks, text and background colours, the
 HTML source and full screen); any HTML (`allowedContent`); comments; image
 alignment with the `image-align-left`, `-center` and `-right` classes. Tables are written
-without CKEditor 5's `<figure>`, though with a `table` class.
+without CKEditor 5's `<figure>` or its own classes.
 
 The asset bucket button is now the Assets button (see above). Pasting kept
 only the words, which is now a button (see Pasting).

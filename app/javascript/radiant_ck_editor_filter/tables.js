@@ -1,6 +1,14 @@
 // Tables' HTML, going in to CKEditor and coming out. It keeps a column's
 // width only as a share of the table's, and makes one up for a column that
-// has none.
+// has none. It also gives every table a class, "table", so a table that had
+// that class already has it under another name in the editor.
+const OWN = "table", KEPT = "site-table", CKEDITORS = [OWN, "ck-table-resized"]
+const TABLE_CLASS = /(<table\b[^>]*?)(\sclass\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi
+
+const classes = (html, change) => html.replace(TABLE_CLASS, (_all, start, name, double, single) => {
+  const names = change((double ?? single).split(/\s+/).filter(Boolean))
+  return names.length ? `${start}${name}"${names.join(" ")}"` : start
+})
 const COLUMNS = /(<table\b[^>]*>)((?:\s*<caption\b[^>]*>[\s\S]*?<\/caption>)?\s*)(<colgroup\b[^>]*>)([\s\S]*?)<\/colgroup>/gi
 
 const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i"))?.slice(1).find((one) => one !== undefined)
@@ -20,7 +28,8 @@ function withWidth(tag, width) {
 // Widths in pixels become shares, and the table is as wide as they were
 // together. Columns with no widths, which change nothing, are left out.
 export function tablesIn(html) {
-  return html.replace(COLUMNS, (all, table, between, group, inside) => {
+  const named = classes(html, (names) => names.map((name) => name === OWN ? KEPT : name))
+  return named.replace(COLUMNS, (all, table, between, group, inside) => {
     const columns = inside.match(/<col\b[^>]*>/gi) || []
     const widths = columns.map(widthOf)
     if (!widths.some(Boolean)) return table + between
@@ -33,9 +42,9 @@ export function tablesIn(html) {
   })
 }
 
-// A caption comes before the columns, and one with no words isn't kept.
+// Without CKEditor's classes. A caption comes before the columns, and one with no words isn't kept.
 export function tablesOut(html) {
-  return html
+  return classes(html, (names) => names.filter((name) => !CKEDITORS.includes(name)).map((name) => name === KEPT ? OWN : name))
     .replace(/<caption\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/caption>/gi, "")
     .replace(/(<colgroup\b[^>]*>(?:(?!<\/colgroup>)[\s\S])*<\/colgroup>)(<caption\b[^>]*>[\s\S]*?<\/caption>)/gi, "$2$1")
 }

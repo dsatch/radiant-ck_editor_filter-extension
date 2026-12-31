@@ -26,6 +26,7 @@ module RadiantCkEditorFilter
       assert_select "fieldset#ck_editor_settings legend", "CKEditor"
       assert_select "fieldset#ck_editor_settings input[name='config[ck_editor.contents_css]']"
       assert_select "fieldset#ck_editor_settings input[name='config[ck_editor.special_characters]']"
+      assert_select "fieldset#ck_editor_settings input[name='config[ck_editor.table_styles]']"
 
       put "/admin/configuration", params: { config: { "ck_editor.contents_css" => "/css/site.css", "ck_editor.special_characters" => "ā ✓" } }
       assert_response :redirect

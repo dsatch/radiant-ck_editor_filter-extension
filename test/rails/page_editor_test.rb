@@ -74,11 +74,20 @@ module RadiantCkEditorFilter
       assert_equal "Paste the words only", words["button"]
     end
 
+    test "the control carries the site's table styles" do
+      Radiant::Config["ck_editor.table_styles"] = "px1, Floating box = px1 floatbox"
+      get "/admin/pages/#{@page.id}/edit"
+      tables = JSON.parse(editor_controls.first["tables"])
+      assert_equal [{ "name" => "px1", "classes" => ["px1"] }, { "name" => "Floating box", "classes" => %w[px1 floatbox] }], tables["styles"]
+      assert_equal %w[clean none style], tables["words"].keys.sort
+    end
+
     test "with no settings, no stylesheet and no extra characters" do
       get "/admin/pages/#{@page.id}/edit"
       control = editor_controls.first
       assert_equal "", control["contents-css"]
       assert_equal [], JSON.parse(control["special-characters"])
+      assert_equal [], JSON.parse(control["tables"])["styles"]
     end
 
     test "the editor's styles come once in the head, and its scripts through the importmap" do

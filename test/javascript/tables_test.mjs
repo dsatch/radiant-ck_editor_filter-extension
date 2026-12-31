@@ -26,6 +26,14 @@ test("columns that are shares, and tables without any, stay as they are", () => 
   }
 })
 
+test("CKEditor's own classes go, and a site's stay", () => {
+  assert.equal(tablesOut(`<table class="table px4 ck-table-resized" style="width:50%">${ROW}<table class="table">${ROW}`), `<table class="px4" style="width:50%">${ROW}<table>${ROW}`)
+  for (const html of [`<table class="table px4">${ROW}`, `<table border="0" class="px1 table floatbox">${ROW}`]) {
+    const editors = tablesIn(html).replace('class="', 'class="table ')
+    assert.equal(tablesOut(editors), html)
+  }
+})
+
 test("a caption comes before the columns, and an empty one goes", () => {
   const columns = '<colgroup><col style="width:30%;"><col style="width:70%;"></colgroup>'
   assert.equal(tablesOut(`<table>${columns}<caption>Hi</caption>${ROW}`), `<table><caption>Hi</caption>${columns}${ROW}`)

@@ -9,6 +9,13 @@ module RadiantCkEditorFilter
       assert_equal [], Settings.special_characters("  ")
     end
 
+    def test_table_styles_are_classes_with_a_name_if_they_have_one
+      assert_equal [{ name: "px1", classes: ["px1"] }, { name: "Floating box", classes: %w[px1 floatbox] }, { name: "wide", classes: ["wide"] }],
+                   Settings.table_styles("px1, Floating box = px1  floatbox,, = wide\n, Again = px1, Empty =")
+      assert_equal [], Settings.table_styles(nil)
+      assert_equal [], Settings.table_styles('"><script>')
+    end
+
     # Radiant's Radiant::Config::Definition, as far as register needs it.
     class Definition
       attr_reader :options

@@ -7,14 +7,15 @@
 // and boxes of code (radius_plugin.js; CKEditor 4 hid them); images align with the
 // image-align-left, -center and -right classes; any HTML is kept
 // (allowedContent); comments are kept; tables are written without CKEditor
-// 5's figure; extra special characters and the editing stylesheet come from
+// 5's figure or classes; extra special characters and the editing stylesheet come from
 // the ck_editor.* settings; the toolbar's buttons, in CKEditor 5's terms.
 // The assets extension's files have a button and can be dropped in
 // (files_plugin.js), in place of the old asset bucket. The link button can
 // search for a page (links_plugin.js). Pasting keeps the formatting a page
 // can use, and has a button for the words alone, which was all CKEditor 4's
 // set-up pasted (paste_plugin.js). Tables' columns can be dragged to a width,
-// and a table can have a caption (tables_plugin.js).
+// and a table can have a caption and one of the site's classes
+// (tables_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
@@ -35,11 +36,12 @@ import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {} } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {} } = {}) {
   return {
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
     siteLinks: links,
+    siteTables: tables,
     sitePaste: { words: pasteWords },
     licenseKey: "GPL",
     plugins: [
@@ -72,7 +74,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       toolbar: ["imageStyle:alignLeft", "imageStyle:alignCenter", "imageStyle:alignRight", "|",
                 "toggleImageCaption", "imageTextAlternative"]
     },
-    table: { contentToolbar: ["tableColumn", "tableRow", "mergeTableCells", "|", "toggleTableCaption"] },
+    table: { contentToolbar: ["tableColumn", "tableRow", "mergeTableCells", "|", "siteTableStyle", "toggleTableCaption"] },
     // Any HTML is kept as written, as the old allowedContent = true had it.
     htmlSupport: { allow: [{ name: /.*/, attributes: true, classes: true, styles: true }] }
   }

@@ -14,7 +14,8 @@ export default class extends Controller {
     radiusWords: Object,
     filesWords: Object,
     pasteWords: Object,
-    links: Object
+    links: Object,
+    tables: Object
   }
 
   connect() {
@@ -55,7 +56,8 @@ export default class extends Controller {
         radiusWords: this.radiusWordsValue,
         filesWords: this.filesWordsValue,
         pasteWords: this.pasteWordsValue,
-        links: this.linksValue
+        links: this.linksValue,
+        tables: this.tablesValue
       })
       this.startText = this.editor.getData()
       if (this.select.value !== this.filterValue) await this.stop()

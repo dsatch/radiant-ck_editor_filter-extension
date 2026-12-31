@@ -17,6 +17,10 @@ en:
     paste:
       button: "Paste the words only"
       next: "Now paste, with Ctrl+V, or ⌘V on a Mac. Only the words will go in."
+    tables:
+      style: "Table style"
+      none: "No style"
+      clean: "Remove widths and formatting"
     radius:
       change: "Double-click to change this tag"
       box: "Code the editor leaves as it is."
@@ -29,7 +33,9 @@ en:
     about:
       contents_css: "The stylesheet the editor's text is shown with, such as the site's own; blank for none"
       special_characters: "Extra special characters for the editor, separated by spaces, such as ā Ā ē Ē ✓"
+      table_styles: "Classes from the site's stylesheet for the editor's table style menu, separated by commas, such as px1, px4. To give one a name: Floating box = px1 floatbox"
   config:
     ck_editor:
       contents_css: "Editing stylesheet"
       special_characters: "Extra special characters"
+      table_styles: "Table styles"
