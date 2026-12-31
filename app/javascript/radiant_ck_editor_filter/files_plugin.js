@@ -5,9 +5,11 @@
 // - "editor-files:choose", when the toolbar's button is pressed
 // - "editor-files:add", with detail.files, when files are dropped or pasted
 //
-// The store takes one by preventing its default. Both have detail.place, where they go in the text: insert(html), once for
-// each; then end(), or fail(message) to say there what went wrong. Without
-// such an element there's no button, and dropped files are left alone.
+// The store takes one by preventing its default. Both have detail.place,
+// where they go in the text: insert(html), once for each; then end(), or
+// end(message) if there's something to say about them, or fail(message) to
+// say there what went wrong. Without such an element there's no button, and
+// dropped files are left alone.
 //
 // The text can be edited while files are on their way, as the place moves
 // with it, and Save waits for them.
@@ -60,7 +62,7 @@ export class SiteFiles extends Plugin {
   place(range, words) {
     const { editor } = this, { model } = editor
     const name = `${MARKER}:${this.nextPlace++}`
-    const state = { words, failed: false }
+    const state = { words, settled: false, failed: false }
     this.places.set(name, state)
     const at = (position) => model.change((writer) => {
       if (model.markers.has(name)) writer.removeMarker(name)
@@ -72,6 +74,13 @@ export class SiteFiles extends Plugin {
       this.places.delete(name)
       if (model.markers.has(name)) model.change((writer) => writer.removeMarker(name))
       this.saved()
+    }
+    // Shows a message at the place until it's closed.
+    const say = (message, failed) => {
+      Object.assign(state, { words: message, settled: true, failed, remove })
+      const position = model.markers.get(name)?.getStart()
+      if (position) at(position)
+      else remove()
     }
     return {
       insert: (html) => {
@@ -85,16 +94,18 @@ export class SiteFiles extends Plugin {
           goOnAfter(model, writer, end)
         })
       },
-      end: () => {
-        remove()
+      end: (message) => {
+        if (message && editor.state !== "destroyed") {
+          say(message, false)
+          this.saved()
+        } else {
+          remove()
+        }
         if (editor.state !== "destroyed") editor.editing.view.focus()
       },
       fail: (message) => {
         if (editor.state === "destroyed") return
-        Object.assign(state, { words: message, failed: true, remove })
-        const position = model.markers.get(name)?.getStart()
-        if (position) at(position)
-        else remove()
+        say(message, true)
         this.waiting = null
       }
     }
@@ -110,8 +121,8 @@ export class SiteFiles extends Plugin {
         if (!state?.words) return dom
         dom.textContent = state.words
         dom.setAttribute("role", "status")
-        if (!state.failed) return dom
-        dom.classList.add("site-files-failed")
+        if (!state.settled) return dom
+        dom.classList.toggle("site-files-failed", state.failed)
         const close = document.createElement("button")
         Object.assign(close, { type: "button", textContent: words.close })
         close.addEventListener("click", state.remove)
@@ -166,7 +177,7 @@ export class SiteFiles extends Plugin {
   }
 
   get onTheirWay() {
-    return [...this.places.values()].some(({ words, failed }) => words && !failed)
+    return [...this.places.values()].some(({ words, settled }) => words && !settled)
   }
 
   saved() {
