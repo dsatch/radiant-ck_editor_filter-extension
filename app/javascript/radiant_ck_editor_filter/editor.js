@@ -31,6 +31,7 @@ import {
   Fullscreen, GeneralHtmlSupport, HtmlComment, PlainTableOutput
 } from "ckeditor5"
 import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
+import { SiteForms } from "radiant_ck_editor_filter/forms_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { SiteTables } from "radiant_ck_editor_filter/tables_plugin"
 import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
@@ -39,12 +40,13 @@ import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {}, wordCountWords = {} } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {}, wordCountWords = {}, forms = {} } = {}) {
   return {
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
     siteLinks: links,
     siteTables: tables,
+    siteForms: forms,
     siteWordCount: { words: wordCountWords },
     sitePaste: { words: pasteWords },
     licenseKey: "GPL",
@@ -54,14 +56,14 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
       GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste, SiteTables,
-      SiteLists, SiteWordCount,
+      SiteLists, SiteWordCount, SiteForms,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {
       items: [
         "heading", "|", "undo", "redo", "|", "bold", "italic", "strikethrough", "subscript", "superscript", "|",
         "alignment", "|", "numberedList", "bulletedList", "outdent", "indent", "blockQuote", "|",
-        "siteCode", "pasteWords", "removeFormat", "|", "findAndReplace", "|",
+        ...(forms.words ? ["siteForms"] : []), ...(forms.limited ? [] : ["siteCode"]), "pasteWords", "removeFormat", "|", "findAndReplace", "|",
         ...(filesStore() ? ["siteFiles"] : []), "insertImage", "insertTable", "horizontalLine", "specialCharacters", "|",
         "link", "bookmark", "|", "fontColor", "fontBackgroundColor", "|", "sourceEditing", "fullscreen"
       ],

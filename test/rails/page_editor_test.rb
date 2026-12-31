@@ -46,6 +46,34 @@ module RadiantCkEditorFilter
       assert_equal "Type one Radius tag, such as <r:title />.", words["notATag"]
     end
 
+    test "the control carries what the Add from the site forms need" do
+      get "/admin/pages/#{@page.id}/edit"
+      forms = JSON.parse(editor_controls.first["forms"])
+      assert_equal "Add from the site", forms["words"]["button"]
+      assert_equal %w[code around detail list snippet text].sort, forms["words"]["forms"].keys.sort
+      source = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/forms.js"))
+      orders = source[/ORDERS = \[(.*)\]/, 1].scan(/"/).size / 2
+      assert_equal [orders, orders], forms["words"].values_at("orders", "sorted").map(&:size)
+      # The tags here are Radiant's and the reader's: there are no snippets.
+      assert_equal ["truncated"], forms["tags"]
+      assert_equal [], forms["snippets"]
+      used = %w[forms forms_plugin].flat_map do |name|
+        File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/#{name}.js")).scan(/(?<!links\.)(?<!radius\.)\bwords\.(\w+)/).flatten
+      end
+      assert_equal forms["words"].keys.sort - ["and"], (used.uniq & forms["words"].keys).sort - ["and"]
+    end
+
+    test "somebody who can't add Radius tags has no menu for them" do
+      Page.define_method(:editable_by_reader?) { |_| true }
+      ::User.create!(name: "Editor", login: "editor", email: "editor@example.nz", password: "Rimu-2026", password_confirmation: "Rimu-2026")
+      forms = -> { get("/admin/pages/#{@page.id}/edit") && JSON.parse(editor_controls.first["forms"]) }
+      assert forms.call["words"], "an administrator"
+      post "/admin/login", params: { username_or_email: "editor", password: "Rimu-2026" }
+      assert_equal({ "limited" => true }, forms.call)
+    ensure
+      Page.remove_method(:editable_by_reader?)
+    end
+
     test "the control carries the words for choosing and adding files" do
       get "/admin/pages/#{@page.id}/edit"
       words = JSON.parse(editor_controls.first["files-words"])
@@ -105,7 +133,7 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
       assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
-      %w[paste paste_plugin tables tables_plugin extras_plugin].each do |name|
+      %w[paste paste_plugin tables tables_plugin extras_plugin forms forms_plugin].each do |name|
         assert_match %r{/radiant_ck_editor_filter/#{name}(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/#{name}")
       end
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")

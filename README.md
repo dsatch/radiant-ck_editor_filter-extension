@@ -70,6 +70,40 @@ With CKEditor 4, people put a `<span>` or a comment (`<!--<r:title />-->`)
 round a tag to keep it from being changed. Neither is needed now, and tags
 that have them still work.
 
+## Add from the site
+
+For people who don't know Radius, **Add from the site** is a menu of what a page
+can show from the rest of the site:
+
+- **List of pages**: those below this page, below another, below several in one
+  list, two levels down, or related to this page. You choose how many, their
+  order, and what to show of each. To use a design of your own, choose a snippet
+  for each page.
+- **Text from a page**: one part of another page, so the words are kept in one
+  place.
+- **A detail of this page**: its title, breadcrumbs, dates, author, or a link to
+  the page above.
+- **Next and previous links**, through the pages in a section.
+- **Snippet**.
+- **Write code**: the same as the Insert code button.
+
+Each has a short form, which says what visitors will see and shows the code it
+writes. In the text it's a card with a **Change** button, or a label within a
+sentence, which you double-click. **Edit code** opens the Radius tags. If you
+change them to something the form can't show, they stay in the text as code.
+
+Only ordinary Radius tags are saved. Tags already in a text are shown as cards
+and labels too, where a form would write exactly the same code.
+
+Some choices need other extensions: snippets, related pages
+([relations](https://github.com/dsatch/radiant-relations-extension)), first words
+([reader](https://github.com/dsatch/radiant-reader-extension)) and first pictures
+([Assets](https://github.com/dsatch/radiant-clipped-extension)). Without
+[Page Finder](https://github.com/dsatch/radiant-direct_link-extension), you choose a
+page by its number instead of its title. Messages don't have the menu, as these
+tags are for pages. Nor do users who can't add Radius tags, with the page
+permissions extension, and they don't have the Insert code button either.
+
 ## Pictures and files
 
 With the [assets extension](https://github.com/dsatch/radiant-clipped-extension)

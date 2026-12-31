@@ -23,6 +23,11 @@ module RadiantCkEditorFilter
       assert JSON.parse(editor_controls.first["links"])["absolute"]
     end
 
+    test "messages have no Add from the site, as its tags are for pages" do
+      get "/admin/readers/messages/new"
+      assert_equal({}, JSON.parse(editor_controls.first["forms"]))
+    end
+
     test "a new message has it too" do
       get "/admin/readers/messages/new"
       assert_response :success

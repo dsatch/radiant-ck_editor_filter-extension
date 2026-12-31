@@ -122,3 +122,15 @@ test("a text the editor can't take any other way is one box", () => {
   const html = "<p>Hi</p> <r:a><p>x</p>"
   assert.deepEqual(boxes(markForEditor(html, (marked) => marked.replace(/<radius-tag.*?<\/radius-tag>/g, ""))), [html])
 })
+
+test("a form's code goes in whole: a box, or a label for several tags in one", () => {
+  const same = (marked) => marked
+  const recognise = (code, away) => code.startsWith("<ul>") && !away ? "box" : code === '<r:find id="3"><r:content /></r:find>' ? "line" : null
+  const ul = "<ul><r:children:each><li><r:link /></li></r:children:each></ul>", find = '<r:find id="3"><r:content /></r:find>'
+  const marked = markForEditor(`<p>See ${find}</p>${ul}`, same, recognise)
+  assert.equal(marked.match(/<radius-tag/g).length, 1)
+  assert.equal(marked.match(/<radius-box/g).length, 1)
+  assert.equal(restoreRadiusTags(marked), `<p>See ${find}</p>${ul}`)
+  assert.doesNotMatch(markForEditor(`<r:find id="9">${ul}</r:find>`, same, recognise), /radius-box/)
+  assert.match(markForEditor(`<r:if_children>${ul}</r:if_children>`, same, recognise), /radius-box/)
+})

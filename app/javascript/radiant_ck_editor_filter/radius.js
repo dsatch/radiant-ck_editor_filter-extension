@@ -157,17 +157,22 @@ const box = (html) => `<radius-box data-html="${encode(html)}"></radius-box>`
 
 // Going into the editor: each Radius tag becomes a label, one in an
 // attribute (href="<r:url />") a {radius:...} token, and each of boxes, given
-// as [from, to] in the tokens, a box. A label is "alone" where its tag stands
-// between blocks.
-export function markRadiusTags(html, boxes = []) {
+// as [from, to] in the tokens, a box. Each of lines, given the same way, is
+// several tags in one label. A label is "alone" where its tag stands between
+// blocks.
+export function markRadiusTags(html, boxes = [], lines = []) {
   const tokens = tokenize(html)
   let marked = ""
   walk(tokens, (token, index, stack) => {
-    const inside = boxes.find(([from, to]) => from <= index && index < to)
+    const holding = (parts) => parts.find(([from, to]) => from <= index && index < to)
+    const inside = holding(boxes), line = !inside && holding(lines)
+    const alone = !stack.length || BLOCK_CONTAINERS.has(stack.at(-1))
     if (inside) {
       if (inside[0] === index) marked += box(textOf(tokens, inside))
+    } else if (line) {
+      if (line[0] === index) marked += label(textOf(tokens, line), alone)
     } else if (token.type === "radius") {
-      marked += label(token.text, !stack.length || BLOCK_CONTAINERS.has(stack.at(-1)))
+      marked += label(token.text, alone)
     } else if (token.type === "tag") {
       marked += token.text.replace(RADIUS_TAG, (tag) => `{radius:${encode(tag)}}`)
     } else {
@@ -222,17 +227,52 @@ function parts(tokens) {
   return found.sort((a, b) => (a[1] - a[0]) - (b[1] - b[0]))
 }
 
+// A tag that sends the tags inside it to another page. The if_ and unless_
+// ones only show or hide what they hold.
+const RADIUS_PAIR = /^<(\/?)(r:[^\s>\/]+)[^>]*?(\/?)>$/
+export const pairOf = (tag) => {
+  const [, closing, name, single] = tag.match(RADIUS_PAIR) || []
+  return name && !single ? { name, closing: Boolean(closing), away: !/^r:(?:if|unless)_/.test(name) } : null
+}
+
+// The parts that are a form's work (forms.js), as boxes and lines. recognise
+// is given a part's code, and whether it's inside a tag that goes to another
+// page, and says "box", "line" or nothing. The biggest is taken first.
+function formParts(tokens, recognise) {
+  const boxes = [], lines = [], away = []
+  const open = []
+  tokens.forEach((token, index) => {
+    away[index] = open.some((one) => one.away)
+    const pair = token.type === "radius" && pairOf(token.text)
+    if (!pair) return
+    if (!pair.closing) open.push(pair)
+    else {
+      const at = open.findLastIndex(({ name }) => name === pair.name)
+      if (at >= 0) open.length = at
+    }
+  })
+  for (const part of parts(tokens).reverse()) {
+    const [from, to] = part
+    if (to - from < 2 || [...boxes, ...lines].some(([start, end]) => from < end && start < to)) continue
+    const kind = recognise(textOf(tokens, part), away[from])
+    if (kind) (kind === "box" ? boxes : lines).push(part)
+  }
+  return { boxes, lines }
+}
+
 // The text marked for the editor, with a box round each part it would
 // change. roundTrip is what the editor makes of a marked text. A text it
-// can't take any other way is one box.
-export function markForEditor(html, roundTrip) {
+// can't take any other way is one box. recognise is for the forms (formParts).
+export function markForEditor(html, roundTrip, recognise = () => null) {
   if (!/[<&]/.test(html)) return html
   const tokens = tokenize(html), was = contents(tokens), choices = parts(tokens)
-  const changed = (boxes) => firstChange(was, contents(tokenize(restoreRadiusTags(roundTrip(markRadiusTags(html, boxes))))))
-  let boxes = []
+  const forms = formParts(tokens, recognise)
+  const mark = (boxes) => markRadiusTags(html, boxes, forms.lines)
+  const changed = (boxes) => firstChange(was, contents(tokenize(restoreRadiusTags(roundTrip(mark(boxes))))))
+  let boxes = forms.boxes
   for (let tries = 0; tries < 200; tries++) {
     const index = changed(boxes)
-    if (index === null) return markRadiusTags(html, needed(boxes, changed))
+    if (index === null) return mark(needed(boxes, changed, forms.boxes))
     const size = ([from, to] = [0, 0]) => to - from
     const now = boxes.find(([from, to]) => from <= index && index < to)
     const next = choices.find((part) => part[0] <= index && index < part[1] && size(part) > size(now))
@@ -244,8 +284,9 @@ export function markForEditor(html, roundTrip) {
 
 // A change can show first in what's beside the part at fault, so each box
 // but the last comes off again if the text does without it.
-function needed(boxes, changed) {
+function needed(boxes, changed, kept) {
   for (const one of boxes.length > 1 ? boxes : []) {
+    if (kept.includes(one)) continue
     const others = boxes.filter((other) => other !== one)
     if (changed(others) === null) boxes = others
   }

@@ -17,6 +17,41 @@
       .ck-content .radius-box button { font: inherit; cursor: pointer; }
       .ck-content .radius-box pre { margin: 0; max-height: 15em; overflow: auto; font: 12px/1.5 monospace; white-space: pre-wrap; color: inherit; background: none; border: 0; }
       #content form .site-word-count { margin: 0; padding: 0.4em 0.75em; font: 12px/1.4 sans-serif; color: #333; }
+      .ck-content .site-card, .ck-content .site-label { font: 14px/1.5 sans-serif; color: #333; background: #fffaf0; border: 1px solid #d9a93f; border-radius: 4px; }
+      .ck-content .site-label { padding: 1px 6px; }
+      .ck-content .site-card { display: block; margin: 0; padding: 0.6em 0.8em; border-left-width: 5px; }
+      .ck-content div.site-card { margin: 1em 0; }
+      .ck-content .site-card-inside { display: grid; grid-template-columns: 1fr auto; column-gap: 1em; align-items: center; }
+      .ck-content .site-card strong { grid-column: 1; }
+      .ck-content .site-card-inside > span { grid-column: 1; }
+      .ck-content .site-card button { grid-column: 2; grid-row: 1 / span 2; font: inherit; padding: 2px 10px; cursor: pointer; }
+      .ck .site-forms-button.ck-button { font-weight: bold; }
+      .ck.ck-dropdown .ck-button.site-forms-button .ck-button__label { width: auto; }
+      .ck.ck-dropdown__panel .ck-button.site-form-choice { height: auto; padding: 0.4em 1em; flex-direction: column; align-items: flex-start; text-align: left; }
+      .ck.ck-dropdown__panel .site-form-about { order: 1; font-size: 12px; line-height: 1.4; color: #595959; cursor: inherit; }
+      .ck.site-form { width: min(34em, 90vw); max-height: 70vh; overflow: auto; box-sizing: border-box; font: 14px/1.5 sans-serif; color: #333; }
+      .ck.site-form * { white-space: normal; }
+      .ck.site-form fieldset, .ck.site-form .site-form-field { margin: 0 0 1em; padding: 0; border: 0; }
+      .ck.site-form fieldset .site-form-field { margin: 0; }
+      .ck.site-form legend, .ck.site-form .site-form-field > label { display: block; padding: 0; margin: 0 0 0.25em; font-weight: bold; }
+      .ck.site-form fieldset .site-form-field > label { font-weight: normal; }
+      .ck.site-form .site-form-choice-label { display: block; padding: 2px 0; cursor: pointer; }
+      .ck.site-form input[type=text], .ck.site-form input[type=number], .ck.site-form select { box-sizing: border-box; max-width: 100%; padding: 5px 7px; font: inherit; color: #333; background: #fff; border: 1px solid #767676; border-radius: 3px; cursor: text; }
+      .ck.site-form input[type=text], .ck.site-form select { width: 100%; }
+      .ck.site-form input[type=number] { width: 6em; }
+      .ck.site-form :is(input, select, button, summary):focus-visible { outline: 2px solid #2977ff; outline-offset: 1px; }
+      .ck.site-form small { display: block; font-size: 12px; color: #595959; }
+      .ck.site-form .site-form-pages { margin: 0 0 0.25em; padding: 0; list-style: none; }
+      .ck.site-form .site-form-pages li { padding: 2px 0; }
+      .ck.site-form .site-form-pages button { font: inherit; font-size: 12px; padding: 1px 8px; cursor: pointer; }
+      .ck.site-form .site-form-found { max-height: 14em; overflow: auto; }
+      .ck.site-form .site-form-found button { display: block; width: 100%; padding: 5px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid #ddd; cursor: pointer; }
+      .ck.site-form .site-form-found button:is(:hover, :focus) { background: #eef4fd; }
+      .ck.site-form p { margin: 0 0 0.5em; }
+      .ck.site-form .site-form-said { padding: 0.5em 0.75em; color: #333; background: #fffaf0; border: 1px solid #d9a93f; border-radius: 4px; }
+      .ck.site-form [hidden] { display: none; }
+      .ck.site-form summary { cursor: pointer; }
+      .ck.site-form pre { margin: 0.5em 0; padding: 0.5em; font: 12px/1.5 monospace; white-space: pre-wrap; background: #f2f2f2; }
       .ck.radius-change { padding: 1em; }
       .ck-content .site-files-place:not(:empty) { font: 13px/1.5 sans-serif; color: #333; background: #e4eefb; border: 1px solid #9dbce4; border-radius: 3px; padding: 0 6px; }
       .ck-content .site-files-place.site-files-failed { color: #a00; background: #fdeceb; border-color: #e2a19d; }
@@ -36,12 +71,15 @@
 <% end %>
 <% tables = { words: t("radiant_ck_editor_filter.tables"),
               styles: RadiantCkEditorFilter::Settings.table_styles(Radiant.config["ck_editor.table_styles"]) } %>
+<%# The tags these write are for pages, so messages go without. %>
+<% forms = local_assigns[:absolute] ? {} : RadiantCkEditorFilter::SiteForms.for_editor(current_user) %>
 <span class="ck_editor_control" hidden data-controller="ck-editor"
       data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
       data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"
       data-ck-editor-special-characters-value="<%= RadiantCkEditorFilter::Settings.special_characters(Radiant.config["ck_editor.special_characters"]).to_json %>"
       data-ck-editor-links-value="<%= links.to_json %>"
       data-ck-editor-tables-value="<%= tables.to_json %>"
+      data-ck-editor-forms-value="<%= forms.to_json %>"
       data-ck-editor-files-words-value="<%= t("radiant_ck_editor_filter.files").to_json %>"
       data-ck-editor-word-count-words-value="<%= t("radiant_ck_editor_filter.word_count").to_json %>"
       data-ck-editor-paste-words-value="<%= t("radiant_ck_editor_filter.paste").to_json %>"

@@ -6,12 +6,11 @@
 import {
   Plugin, Command, Dialog, View, ButtonView, IconCode, ModelLiveRange, toWidget, viewToModelPositionOutsideModelElement, viewToPlainText
 } from "ckeditor5"
-import { markForEditor, restoreRadiusTags, changes, boxed } from "radiant_ck_editor_filter/radius"
+import { markForEditor, restoreRadiusTags, changes, boxed, pairOf } from "radiant_ck_editor_filter/radius"
 
 export const OURS = "application/x-radiant-ckeditor"
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const BLOCK = /<(?:address|article|aside|blockquote|caption|dd|div|dl|dt|fieldset|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b/i
-const PAIRED = /^<(\/?)(r:[^\s>\/]+)[^>]*?(\/?)>$/
 const ELEMENTS = [
   { model: "radiusTag", attribute: "tag", view: "radius-tag", data: "data-tag" },
   { model: "radiusBox", attribute: "html", view: "radius-box", data: "data-html" }
@@ -21,6 +20,7 @@ export class RadiusTags extends Plugin {
   static get requires() { return [Dialog] }
 
   init() {
+    this.away = new WeakMap()
     this.words = this.editor.config.get("radius.words") || {}
     this.schema()
     this.convert()
@@ -28,6 +28,11 @@ export class RadiusTags extends Plugin {
     this.clipboard()
     this.editing()
     this.button()
+    // A form's tag moved into or out of an r:find means something else.
+    this.listenTo(this.editor.model.document, "change:data", () => {
+      const { away } = this.scan()
+      if (this.forms) this.refresh((element) => this.away.has(element) && this.away.get(element) !== away.has(element))
+    })
   }
 
   // The tag or box that's selected, if one is.
@@ -66,9 +71,11 @@ export class RadiusTags extends Plugin {
       })
     }
     editor.conversion.for("editingDowncast").elementToElement({
-      model: { name: "radiusTag", attributes: ["tag"] },
+      model: { name: "radiusTag", attributes: ["tag", "alone"] },
       view: (element, { writer }) => {
         const tag = element.getAttribute("tag")
+        const card = this.card(element)
+        if (card) return this.cardView(element, card, writer)
         const shown = writer.createContainerElement("span", { class: "radius-tag", title: this.words.change })
         writer.insert(writer.createPositionAt(shown, 0), writer.createText(tag))
         return toWidget(shown, writer, { label: tag })
@@ -78,6 +85,8 @@ export class RadiusTags extends Plugin {
       model: { name: "radiusBox", attributes: ["html"] },
       view: (element, { writer }) => {
         const html = element.getAttribute("html")
+        const card = this.card(element)
+        if (card) return this.cardView(element, card, writer)
         const shown = writer.createContainerElement("div", { class: "radius-box" })
         const inside = writer.createRawElement("div", {}, (dom) => {
           const about = document.createElement("p"), code = document.createElement("pre"), button = document.createElement("button")
@@ -96,6 +105,33 @@ export class RadiusTags extends Plugin {
       viewToModelPositionOutsideModelElement(editor.model, (element) => element.hasClass("radius-tag")))
   }
 
+  // What a form says of a tag or box, if it's one's work (forms_plugin.js).
+  card(element) {
+    this.away.set(element, this.scan(element.root).away.has(element))
+    return this.forms?.shown(element)
+  }
+
+  // A card where it stands on its own, or a label in a sentence.
+  cardView(element, { name, about, short }, writer) {
+    const isBox = element.is("element", "radiusBox")
+    const own = isBox || (element.getAttribute("alone") && !short)
+    const words = short ? about : `${name}: ${about}`
+    const shown = writer.createContainerElement(isBox ? "div" : "span", {
+      class: `${isBox ? "radius-box" : "radius-tag"} ${own ? "site-card" : "site-label"}`, title: this.words.changeCard
+    })
+    const inside = own ? writer.createRawElement(isBox ? "div" : "span", { class: "site-card-inside" }, (dom) => {
+      const button = document.createElement("button")
+      Object.assign(button, { type: "button", textContent: this.words.changeButton, ariaLabel: `${this.words.changeButton}: ${words}` })
+      button.addEventListener("click", () => this.change(element))
+      const title = document.createElement("strong"), text = document.createElement("span")
+      title.textContent = name
+      text.textContent = about
+      dom.replaceChildren(title, text, button)
+    }) : writer.createText(words)
+    writer.insert(writer.createPositionAt(shown, 0), inside)
+    return toWidget(shown, writer, { label: words })
+  }
+
   // A text goes in marked, and comes out as it was written. Once in, it's
   // checked again: the editor tidies a whole text more than a part of one.
   text() {
@@ -104,7 +140,7 @@ export class RadiusTags extends Plugin {
     const toView = this.toView = processor.toView.bind(processor)
     const toData = this.toData = processor.toData.bind(processor)
     const roundTrip = (marked) => toData(data.toView(data.toModel(toView(marked), "$root")))
-    this.mark = (html) => markForEditor(html, roundTrip)
+    this.mark = (html) => markForEditor(html, roundTrip, this.forms?.recognise)
     processor.toView = (html) => toView(this.mark(html))
     processor.toData = (fragment) => restoreRadiusTags(toData(fragment))
 
@@ -197,23 +233,40 @@ export class RadiusTags extends Plugin {
     })
   }
 
+  // Which tags make a pair, and which tags and boxes are inside a pair that
+  // goes to another page, such as r:find.
+  scan(root = this.editor.model.document.getRoot()) {
+    const { version } = this.editor.model.document
+    if (this.scanned?.root === root && this.scanned.version === version) return this.scanned
+    const partners = new Map(), away = new Set(), open = []
+    for (const one of this.editor.model.createRangeIn(root).getItems()) {
+      if (!ELEMENTS.some(({ model }) => one.is("element", model))) continue
+      if (open.some((other) => other.away)) away.add(one)
+      const pair = one.is("element", "radiusTag") && pairOf(one.getAttribute("tag"))
+      if (!pair) continue
+      if (!pair.closing) {
+        open.push({ ...pair, tag: one })
+        continue
+      }
+      const at = open.findLastIndex(({ name }) => name === pair.name)
+      if (at < 0) continue
+      partners.set(one, open[at].tag).set(open[at].tag, one)
+      open.length = at
+      if (!open.some((other) => other.away)) away.delete(one)
+    }
+    return this.scanned = { root, version, partners, away }
+  }
+
   // The other tag of an opening or closing one's pair, if it has one.
   partner(tag) {
-    const open = []
-    for (const one of this.editor.model.createRangeIn(tag.root).getItems()) {
-      if (!one.is("element", "radiusTag")) continue
-      const [, closing, name, single] = one.getAttribute("tag").match(PAIRED) || []
-      if (!name || single) continue
-      if (!closing) open.push([name, one])
-      else {
-        const at = open.findLastIndex(([other]) => other === name)
-        if (at < 0) continue
-        const [, first] = open[at]
-        open.length = at
-        if (first === tag || one === tag) return first === tag ? one : first
-      }
-    }
-    return null
+    return this.scan(tag.root).partners.get(tag) || null
+  }
+
+  // Shows some of the tags and boxes afresh.
+  refresh(which) {
+    const { model, editing } = this.editor
+    const items = [...model.createRangeIn(model.document.getRoot()).getItems()]
+    for (const one of items.filter((item) => ELEMENTS.some((kind) => item.is("element", kind.model)) && which(item))) editing.reconvertItem(one)
   }
 
   // What the button opens: the words and tags selected in one paragraph, or
@@ -249,9 +302,10 @@ export class RadiusTags extends Plugin {
       : html.replace(/^(?:\s|&nbsp;)+|(?:\s|&nbsp;)+$/g, "")
   }
 
-  code() {
+  code({ after = false } = {}) {
     const { editor, words } = this
     const { model } = editor
+    if (after) model.change((writer) => writer.setSelection(model.document.selection.getLastPosition()))
     const given = this.selectedCode
     // The selection moves while the box is open, so its place is kept.
     const place = ModelLiveRange.fromRange(model.document.selection.getFirstRange())
@@ -271,24 +325,53 @@ export class RadiusTags extends Plugin {
     })
   }
 
+  // Adds something new: a label where the cursor is, or else after the block
+  // it's in, in place of an empty one.
+  add(text, { inline }) {
+    const { model } = this.editor
+    model.change((writer) => {
+      const at = model.document.selection.getLastPosition()
+      const holds = (parent) => model.schema.checkChild(parent, "paragraph")
+      if (inline && !holds(at.parent)) {
+        writer.setSelection(at)
+        return this.put(text, { alone: false })
+      }
+      let place = at, block = null
+      if (!holds(at.parent)) {
+        block = at.parent
+        while (block.parent && !holds(block.parent)) block = block.parent
+        place = writer.createPositionAfter(block)
+      }
+      this.putAt(writer, this.read(inline ? `<p>${text}</p>` : text), place)
+      if (block?.is("element", "paragraph") && block.isEmpty) writer.remove(block)
+    })
+  }
+
+  // Takes a tag or box out, and its paragraph if there's nothing else in it.
+  removeWhole(element) {
+    this.editor.model.change((writer) => {
+      const { parent } = element
+      const only = parent.is("element", "paragraph") && parent.childCount === 1 && parent.parent.childCount > 1
+      writer.remove(only ? parent : element)
+    })
+  }
+
   // Puts code in place of what's chosen, or at the cursor.
-  put(text) {
+  put(text, given = {}) {
     const { model } = this.editor
     const { range, blocks } = this.chosen
     const items = [...range.getItems()]
     const isTag = (item) => item.is("element", "radiusTag")
     const tags = items.filter(isTag)
     // Whether the tags put in stand between blocks, or in a paragraph.
-    const alone = !text.replace(/<\/?r:[^>]*>/g, "").trim() &&
-      (tags.length ? tags.some((tag) => tag.getAttribute("alone")) : range.start.parent.isEmpty)
+    const alone = given.alone ?? (!text.replace(/<\/?r:[^>]*>/g, "").trim() &&
+      (tags.length ? tags.some((tag) => tag.getAttribute("alone")) : range.start.parent.isEmpty))
     const inside = !blocks && !BLOCK.test(text) && this.line(text)
     model.change((writer) => {
       if (blocks) {
-        const content = this.read(text), { start } = range, count = content.maxOffset
+        const content = this.read(text), { start } = range
         writer.remove(range)
-        writer.insert(content, start)
-        const end = model.schema.getNearestSelectionRange(start.getShiftedBy(count), "backward")
-        return end && writer.setSelection(end)
+        return this.putAt(writer, content, start)
       }
       if (!inside) return this.putBlocks(writer, this.read(text))
       // The spaces at each end, which going into the editor drops, are kept.
@@ -314,12 +397,16 @@ export class RadiusTags extends Plugin {
     if (!selection.isCollapsed) model.deleteContent(selection)
     const at = selection.focus, block = at.parent
     if (!block.parent || !model.schema.checkChild(block.parent, "paragraph")) return model.insertContent(content)
-    const count = content.maxOffset
     const start = at.isAtStart ? writer.createPositionBefore(block)
       : at.isAtEnd ? writer.createPositionAfter(block) : writer.split(at).position
     if (block.isEmpty) writer.remove(block)
+    this.putAt(writer, content, start)
+  }
+
+  putAt(writer, content, start) {
+    const count = content.maxOffset
     writer.insert(content, start)
-    const end = model.schema.getNearestSelectionRange(start.getShiftedBy(count), "backward")
+    const end = this.editor.model.schema.getNearestSelectionRange(start.getShiftedBy(count), "backward")
     if (end) writer.setSelection(end)
   }
 
@@ -334,8 +421,10 @@ export class RadiusTags extends Plugin {
     return content.childCount === 1 && first.is("element", "paragraph") && first
   }
 
-  // Asks for a tag's or box's code, and puts it back in the same place.
+  // Asks for a tag's or box's code, and puts it back in the same place. One
+  // a form made opens the form.
   change(element) {
+    if (this.forms?.open(element)) return
     const { editor, words } = this
     const isTag = element.is("element", "radiusTag")
     this.ask({
@@ -355,21 +444,31 @@ export class RadiusTags extends Plugin {
 
   // A box to write code in. problem says what's wrong with it, if anything.
   ask({ title, label = title, value, rows, save, done, problem, closed }) {
-    const { editor, words } = this
-    const dialog = editor.plugins.get("Dialog")
     const field = document.createElement("textarea")
     Object.assign(field, { value, rows, spellcheck: false })
     field.setAttribute("aria-label", label)
     const wrong = document.createElement("p")
     wrong.setAttribute("role", "alert")
-    const content = new View(editor.locale)
+    const content = new View(this.editor.locale)
     content.setTemplate({ tag: "div", attributes: { class: ["ck", "radius-change"] }, children: [field, wrong] })
     content.focus = () => field.focus()
     const finish = () => {
       const text = field.value.trim()
       const said = problem?.(text)
-      if (said) return (wrong.textContent = said)
+      if (said) return void (wrong.textContent = said)
       done(text)
+      return true
+    }
+    this.box({ title, content, save, finish, closed })
+  }
+
+  // A dialog. finish says whether it can close, as does each of others, more
+  // buttons, given as { label, run }.
+  box({ title, content, save, finish, others = [], closed }) {
+    const { editor, words } = this
+    const dialog = editor.plugins.get("Dialog")
+    const end = (run) => () => {
+      if (!run()) return
       // Closing the box moves the cursor, so it's put back.
       const { model } = editor
       const cursor = model.document.selection.getFirstRange()
@@ -384,7 +483,8 @@ export class RadiusTags extends Plugin {
       content,
       onHide: closed,
       actionButtons: [
-        { label: save, class: "ck-button-action", withText: true, onExecute: finish },
+        { label: save, class: "ck-button-action", withText: true, onExecute: end(finish) },
+        ...others.map(({ label, run }) => ({ label, withText: true, onExecute: end(run) })),
         { label: words.cancel, withText: true, onExecute: () => dialog.hide() }
       ]
     })

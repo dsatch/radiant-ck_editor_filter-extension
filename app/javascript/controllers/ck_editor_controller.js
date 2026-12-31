@@ -16,6 +16,7 @@ export default class extends Controller {
     pasteWords: Object,
     links: Object,
     tables: Object,
+    forms: Object,
     wordCountWords: Object
   }
 
@@ -59,6 +60,7 @@ export default class extends Controller {
         pasteWords: this.pasteWordsValue,
         links: this.linksValue,
         tables: this.tablesValue,
+        forms: this.formsValue,
         wordCountWords: this.wordCountWordsValue
       })
       this.startText = this.editor.getData()
