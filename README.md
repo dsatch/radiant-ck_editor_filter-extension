@@ -104,6 +104,15 @@ The clipboard button, "Paste the words only", leaves out all formatting. So
 does Ctrl+Shift+V, or ⌘⇧V on a Mac. The browser may ask first whether the
 clipboard can be read, or the button may ask you to paste.
 
+## Tables
+
+Click in a table for its toolbar. **Header row** and **Header column**, in the
+Row and Column menus, mark the headings, which screen readers read out with each
+cell. Drag the line between two columns to change their widths, or the table's
+edge to change its own. The table's width is saved as a share of the space it's
+in, and the columns' as shares of the table. The last button adds a caption, or
+takes it off. A caption with no words isn't saved.
+
 ## A small editor for members
 
 For text members write on the public site, such as the membership manager's

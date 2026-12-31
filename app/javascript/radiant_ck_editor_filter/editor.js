@@ -13,7 +13,8 @@
 // (files_plugin.js), in place of the old asset bucket. The link button can
 // search for a page (links_plugin.js). Pasting keeps the formatting a page
 // can use, and has a button for the words alone, which was all CKEditor 4's
-// set-up pasted (paste_plugin.js).
+// set-up pasted (paste_plugin.js). Tables' columns can be dragged to a width,
+// and a table can have a caption (tables_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
@@ -22,12 +23,13 @@
 import {
   ClassicEditor, Plugin, Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript,
   Alignment, List, Indent, BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline,
-  ImageInsertViaUrl, ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine,
+  ImageInsertViaUrl, ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine,
   SpecialCharacters, SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing,
   Fullscreen, GeneralHtmlSupport, HtmlComment, PlainTableOutput
 } from "ckeditor5"
 import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
+import { SiteTables } from "radiant_ck_editor_filter/tables_plugin"
 import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
@@ -43,9 +45,9 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
     plugins: [
       Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
       BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline, ImageInsertViaUrl,
-      ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine, SpecialCharacters,
+      ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
-      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste,
+      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste, SiteTables,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {
@@ -70,7 +72,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       toolbar: ["imageStyle:alignLeft", "imageStyle:alignCenter", "imageStyle:alignRight", "|",
                 "toggleImageCaption", "imageTextAlternative"]
     },
-    table: { contentToolbar: ["tableColumn", "tableRow", "mergeTableCells"] },
+    table: { contentToolbar: ["tableColumn", "tableRow", "mergeTableCells", "|", "toggleTableCaption"] },
     // Any HTML is kept as written, as the old allowedContent = true had it.
     htmlSupport: { allow: [{ name: /.*/, attributes: true, classes: true, styles: true }] }
   }

@@ -91,7 +91,7 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
       assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
-      %w[paste paste_plugin].each do |name|
+      %w[paste paste_plugin tables tables_plugin].each do |name|
         assert_match %r{/radiant_ck_editor_filter/#{name}(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/#{name}")
       end
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
@@ -112,7 +112,8 @@ module RadiantCkEditorFilter
       stylesheet = css_select("head link[href*='ckeditor5/ckeditor5']").first["href"]
       paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
                                   "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "radiant_ck_editor_filter/links_plugin",
-                                  "radiant_ck_editor_filter/paste", "radiant_ck_editor_filter/paste_plugin", "controllers/ck_editor_controller") << stylesheet
+                                  "radiant_ck_editor_filter/paste", "radiant_ck_editor_filter/paste_plugin",
+                                  "radiant_ck_editor_filter/tables", "radiant_ck_editor_filter/tables_plugin", "controllers/ck_editor_controller") << stylesheet
       paths.each do |path|
         get path
         assert_response :success, path
