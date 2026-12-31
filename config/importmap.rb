@@ -10,6 +10,7 @@ pin "radiant_ck_editor_filter/files_plugin", to: "radiant_ck_editor_filter/files
 pin "radiant_ck_editor_filter/links_plugin", to: "radiant_ck_editor_filter/links_plugin.js", preload: false
 pin "radiant_ck_editor_filter/paste", to: "radiant_ck_editor_filter/paste.js", preload: false
 pin "radiant_ck_editor_filter/paste_plugin", to: "radiant_ck_editor_filter/paste_plugin.js", preload: false
+pin "radiant_ck_editor_filter/extras_plugin", to: "radiant_ck_editor_filter/extras_plugin.js", preload: false
 pin "radiant_ck_editor_filter/tables", to: "radiant_ck_editor_filter/tables.js", preload: false
 pin "radiant_ck_editor_filter/tables_plugin", to: "radiant_ck_editor_filter/tables_plugin.js", preload: false
 pin "ckeditor5", to: "ckeditor5/ckeditor5.js", preload: false

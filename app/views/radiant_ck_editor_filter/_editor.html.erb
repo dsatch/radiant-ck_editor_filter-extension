@@ -16,6 +16,7 @@
       .ck-content .radius-box p { margin: 0 0 0.5em; font: 13px/1.5 sans-serif; }
       .ck-content .radius-box button { font: inherit; cursor: pointer; }
       .ck-content .radius-box pre { margin: 0; max-height: 15em; overflow: auto; font: 12px/1.5 monospace; white-space: pre-wrap; color: inherit; background: none; border: 0; }
+      #content form .site-word-count { margin: 0; padding: 0.4em 0.75em; font: 12px/1.4 sans-serif; color: #333; }
       .ck.radius-change { padding: 1em; }
       .ck-content .site-files-place:not(:empty) { font: 13px/1.5 sans-serif; color: #333; background: #e4eefb; border: 1px solid #9dbce4; border-radius: 3px; padding: 0 6px; }
       .ck-content .site-files-place.site-files-failed { color: #a00; background: #fdeceb; border-color: #e2a19d; }
@@ -42,5 +43,6 @@
       data-ck-editor-links-value="<%= links.to_json %>"
       data-ck-editor-tables-value="<%= tables.to_json %>"
       data-ck-editor-files-words-value="<%= t("radiant_ck_editor_filter.files").to_json %>"
+      data-ck-editor-word-count-words-value="<%= t("radiant_ck_editor_filter.word_count").to_json %>"
       data-ck-editor-paste-words-value="<%= t("radiant_ck_editor_filter.paste").to_json %>"
       data-ck-editor-radius-words-value="<%= t("radiant_ck_editor_filter.radius").to_json %>"></span>

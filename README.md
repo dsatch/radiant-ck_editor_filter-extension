@@ -89,6 +89,16 @@ they can be typed there.
 
 Another extension can find the pages: `links_plugin.js` says how.
 
+To put a link on a picture, click it, then the link button at the end of its own
+toolbar. It opens the same form, so a picture can link to a page too.
+
+## Writing
+
+Type `*` or `-` and a space at the start of a line to begin a bulleted list, or
+`1.` and a space for a numbered one. If you didn't want a list, press Backspace
+straight away. The number of words is shown below the editor. Radius tags aren't
+counted, nor are the words they put in the page.
+
 ## Pasting
 
 Pasting from Word, Google Docs or a web page keeps headings, bold, italics,

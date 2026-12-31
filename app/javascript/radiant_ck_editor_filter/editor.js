@@ -15,7 +15,8 @@
 // can use, and has a button for the words alone, which was all CKEditor 4's
 // set-up pasted (paste_plugin.js). Tables' columns can be dragged to a width,
 // and a table can have a caption and one of the site's classes
-// (tables_plugin.js).
+// (tables_plugin.js). Lists start as they're typed, and the words are counted
+// (extras_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
@@ -32,16 +33,18 @@ import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { SiteTables } from "radiant_ck_editor_filter/tables_plugin"
 import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
+import { SiteLists, SiteWordCount } from "radiant_ck_editor_filter/extras_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {} } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {}, wordCountWords = {} } = {}) {
   return {
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
     siteLinks: links,
     siteTables: tables,
+    siteWordCount: { words: wordCountWords },
     sitePaste: { words: pasteWords },
     licenseKey: "GPL",
     plugins: [
@@ -50,6 +53,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
       GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste, SiteTables,
+      SiteLists, SiteWordCount,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {
@@ -72,7 +76,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
         ]
       },
       toolbar: ["imageStyle:alignLeft", "imageStyle:alignCenter", "imageStyle:alignRight", "|",
-                "toggleImageCaption", "imageTextAlternative"]
+                "toggleImageCaption", "imageTextAlternative", "linkImage"]
     },
     table: { contentToolbar: ["tableColumn", "tableRow", "mergeTableCells", "|", "siteTableStyle", "toggleTableCaption"] },
     // Any HTML is kept as written, as the old allowedContent = true had it.

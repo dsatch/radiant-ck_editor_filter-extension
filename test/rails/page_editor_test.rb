@@ -74,6 +74,11 @@ module RadiantCkEditorFilter
       assert_equal "Paste the words only", words["button"]
     end
 
+    test "the control carries the words for the word count" do
+      get "/admin/pages/#{@page.id}/edit"
+      assert_equal({ "one" => "1 word", "other" => "%{count} words" }, JSON.parse(editor_controls.first["word-count-words"]))
+    end
+
     test "the control carries the site's table styles" do
       Radiant::Config["ck_editor.table_styles"] = "px1, Floating box = px1 floatbox"
       get "/admin/pages/#{@page.id}/edit"
@@ -100,7 +105,7 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
       assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
-      %w[paste paste_plugin tables tables_plugin].each do |name|
+      %w[paste paste_plugin tables tables_plugin extras_plugin].each do |name|
         assert_match %r{/radiant_ck_editor_filter/#{name}(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/#{name}")
       end
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
@@ -122,7 +127,8 @@ module RadiantCkEditorFilter
       paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
                                   "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "radiant_ck_editor_filter/links_plugin",
                                   "radiant_ck_editor_filter/paste", "radiant_ck_editor_filter/paste_plugin",
-                                  "radiant_ck_editor_filter/tables", "radiant_ck_editor_filter/tables_plugin", "controllers/ck_editor_controller") << stylesheet
+                                  "radiant_ck_editor_filter/tables", "radiant_ck_editor_filter/tables_plugin", "radiant_ck_editor_filter/extras_plugin",
+                                  "controllers/ck_editor_controller") << stylesheet
       paths.each do |path|
         get path
         assert_response :success, path

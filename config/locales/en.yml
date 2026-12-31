@@ -17,6 +17,9 @@ en:
     paste:
       button: "Paste the words only"
       next: "Now paste, with Ctrl+V, or ⌘V on a Mac. Only the words will go in."
+    word_count:
+      one: "1 word"
+      other: "%{count} words"
     tables:
       style: "Table style"
       none: "No style"

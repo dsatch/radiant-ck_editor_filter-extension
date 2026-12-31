@@ -15,7 +15,8 @@ export default class extends Controller {
     filesWords: Object,
     pasteWords: Object,
     links: Object,
-    tables: Object
+    tables: Object,
+    wordCountWords: Object
   }
 
   connect() {
@@ -57,7 +58,8 @@ export default class extends Controller {
         filesWords: this.filesWordsValue,
         pasteWords: this.pasteWordsValue,
         links: this.linksValue,
-        tables: this.tablesValue
+        tables: this.tablesValue,
+        wordCountWords: this.wordCountWordsValue
       })
       this.startText = this.editor.getData()
       if (this.select.value !== this.filterValue) await this.stop()
