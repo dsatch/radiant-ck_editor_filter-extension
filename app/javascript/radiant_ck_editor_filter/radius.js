@@ -146,6 +146,12 @@ export const changes = (before, after) => firstChange(contents(tokenize(before))
 
 const encode = (text) => encodeURIComponent(text).replace(/[!'()*~]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)
 
+// The tags in an attribute's value, such as a link's address, as tokens the
+// editor leaves alone, and as they're written. The value is in double quotes.
+export const attributeTokens = (value) =>
+  value.replace(RADIUS_TAG, (tag) => `{radius:${encode(tag.includes("'") ? tag : tag.replace(/"/g, "'"))}}`)
+export const writtenTags = (value) => value.replace(/\{radius:([A-Za-z0-9%._-]*)\}/g, (_token, tag) => decodeURIComponent(tag))
+
 const label = (tag, alone) => `<radius-tag data-tag="${encode(tag)}"${alone ? ' data-alone="1"' : ""}></radius-tag>`
 const box = (html) => `<radius-box data-html="${encode(html)}"></radius-box>`
 

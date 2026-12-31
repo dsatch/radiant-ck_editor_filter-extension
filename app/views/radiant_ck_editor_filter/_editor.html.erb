@@ -1,5 +1,8 @@
 <%# The editor for one text box, when its filter select says CKEditor
-    (ck_editor_controller.js). textarea and select: their ids. %>
+    (ck_editor_controller.js). textarea and select: their ids.
+    absolute: whether links to pages need the site's address, as in emails. %>
+<% links = { words: t("radiant_ck_editor_filter.links"), absolute: local_assigns.fetch(:absolute, false),
+             pagesUrl: (admin_find_page_path(format: :json) if respond_to?(:admin_find_page_path)) } %>
 <% content_for :page_css do %>
   <% unless @ck_editor_styles_added %>
     <%= stylesheet_link_tag "ckeditor5/ckeditor5" %>
@@ -19,6 +22,10 @@
       .ck-content .site-files-place button { font: inherit; cursor: pointer; }
       body:has(.ck-fullscreen__main-wrapper) div.popup-overlay { z-index: 100001; } /* over the editor's full screen */
       body:has(.ck-fullscreen__main-wrapper) div.popup { z-index: 100002; }
+      .ck.ck-link-providers .site-page-search { margin: 0.75em 0.75em 0.5em; width: auto; }
+      .ck.ck-link-providers .ck-button.site-page { height: auto; padding: 0.4em 0.75em; flex-direction: column; align-items: flex-start; text-align: left; }
+      .ck.ck-link-providers .ck-button.site-page > span { max-width: 100%; white-space: normal !important; overflow-wrap: anywhere; cursor: inherit; }
+      .ck.ck-link-providers .site-page-about { order: 1; font-size: 12px; line-height: 1.4; color: #595959; }
       .ck.radius-change textarea { width: min(40em, 80vw); box-sizing: border-box; font: 13px/1.5 monospace; white-space: pre-wrap; }
       .ck.radius-change p { color: #a00; margin-top: 0.5em; }
       #content form label.ck.ck-voice-label { display: none; } /* over Radiant's #tab_control .pages .page label */
@@ -30,5 +37,6 @@
       data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
       data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"
       data-ck-editor-special-characters-value="<%= RadiantCkEditorFilter::Settings.special_characters(Radiant.config["ck_editor.special_characters"]).to_json %>"
+      data-ck-editor-links-value="<%= links.to_json %>"
       data-ck-editor-files-words-value="<%= t("radiant_ck_editor_filter.files").to_json %>"
       data-ck-editor-radius-words-value="<%= t("radiant_ck_editor_filter.radius").to_json %>"></span>

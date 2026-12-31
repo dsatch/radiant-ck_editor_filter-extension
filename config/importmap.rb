@@ -7,4 +7,5 @@ pin "radiant_ck_editor_filter/editor", to: "radiant_ck_editor_filter/editor.js",
 pin "radiant_ck_editor_filter/radius", to: "radiant_ck_editor_filter/radius.js", preload: false
 pin "radiant_ck_editor_filter/radius_plugin", to: "radiant_ck_editor_filter/radius_plugin.js", preload: false
 pin "radiant_ck_editor_filter/files_plugin", to: "radiant_ck_editor_filter/files_plugin.js", preload: false
+pin "radiant_ck_editor_filter/links_plugin", to: "radiant_ck_editor_filter/links_plugin.js", preload: false
 pin "ckeditor5", to: "ckeditor5/ckeditor5.js", preload: false

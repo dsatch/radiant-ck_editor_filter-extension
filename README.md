@@ -67,6 +67,24 @@ files are on their way, and Save waits for them.
 Another extension that keeps files can do the same: `files_plugin.js` says
 how.
 
+## Links to pages
+
+With [Page Finder](https://github.com/dsatch/radiant-direct_link-extension)
+installed, the link button's form has **Page on this site**. Type part of a
+page's title or address, and choose it. The words that are selected become a
+link, or the page's title goes in if none are.
+
+The link has the page's id, as `<r:find id='12'><r:path/></r:find>`, so it
+still works when the page is moved or renamed. Click a link in the text to see
+which page it goes to. A link to a page that isn't published works once it is.
+In a message the link has the site's address too. Users who can't add Radius
+tags, with the page permissions extension, get the page's address instead.
+
+The link form also shows Radius tags in an address as they're written, and
+they can be typed there.
+
+Another extension can find the pages: `links_plugin.js` says how.
+
 ## A small editor for members
 
 For text members write on the public site, such as the membership manager's

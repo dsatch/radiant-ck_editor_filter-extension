@@ -18,6 +18,11 @@ module RadiantCkEditorFilter
       assert_select "head link[rel=stylesheet][href*='ckeditor5/ckeditor5']", 1
     end
 
+    test "links to pages are given the site's address, as the message is read elsewhere" do
+      get "/admin/readers/messages/new"
+      assert JSON.parse(editor_controls.first["links"])["absolute"]
+    end
+
     test "a new message has it too" do
       get "/admin/readers/messages/new"
       assert_response :success

@@ -11,7 +11,8 @@
 // 5's figure; extra special characters and the editing stylesheet come from
 // the ck_editor.* settings; the toolbar's buttons, in CKEditor 5's terms.
 // The assets extension's files have a button and can be dropped in
-// (files_plugin.js), in place of the old asset bucket.
+// (files_plugin.js), in place of the old asset bucket. The link button can
+// search for a page (links_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
@@ -25,21 +26,23 @@ import {
   Fullscreen, GeneralHtmlSupport, HtmlComment, PlainTableOutput
 } from "ckeditor5"
 import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
+import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {} } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, links = {} } = {}) {
   return {
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
+    siteLinks: links,
     licenseKey: "GPL",
     plugins: [
       Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
       BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline, ImageInsertViaUrl,
       ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
-      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles,
+      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {

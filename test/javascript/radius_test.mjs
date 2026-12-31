@@ -6,7 +6,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
 const source = readFileSync(new URL("../../app/javascript/radiant_ck_editor_filter/radius.js", import.meta.url), "utf8")
-const { markRadiusTags, restoreRadiusTags, markForEditor, labelWrittenTags, boxed, changes, radiusLayout } =
+const { markRadiusTags, restoreRadiusTags, markForEditor, labelWrittenTags, boxed, changes, radiusLayout,
+        attributeTokens, writtenTags } =
   await import(`data:text/javascript,${encodeURIComponent(source)}`)
 
 const TITLE = '<radius-tag data-tag="%3Cr%3Atitle%20%2F%3E"></radius-tag>'
@@ -50,6 +51,18 @@ test("a tag's layout: what's beside it and the elements it sits in, but not its 
   assert.deepEqual(radiusLayout('<div><r:if_content part="a">\n<p>Hi <b><r:content part="a" /></b>.</p>\n</r:if_content></div>'),
     ['<r:if_content part="a"> in div', '<r:content part="a" /> in div>p', "</r:if_content> in div"])
   assert.deepEqual(radiusLayout('<p>A<br>B <img src="x.png">C <r:title /></p>'), [" <r:title /> in p"])
+})
+
+test("the tags in a link's address are tokens in the editor, and shown as they're written", () => {
+  const written = "https://example.nz<r:find id='12'><r:path/></r:find>#top"
+  const tokens = attributeTokens(written)
+  assert.doesNotMatch(tokens, /[<>"']/)
+  assert.equal(writtenTags(tokens), written)
+  assert.equal(attributeTokens('<r:find id="12"/>'), attributeTokens("<r:find id='12'/>"), "it goes in double quotes")
+  assert.equal(attributeTokens("/about"), "/about")
+  const html = `<p><a href="${written}">Here</a></p>`
+  assert.equal(restoreRadiusTags(markRadiusTags(html)), html)
+  assert.equal(restoreRadiusTags(`<a href="${tokens}">`), `<a href="${written}">`)
 })
 
 test("what CKEditor 5 moved, dropped or changed is found", () => {

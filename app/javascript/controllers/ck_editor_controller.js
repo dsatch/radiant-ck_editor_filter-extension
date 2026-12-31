@@ -12,7 +12,8 @@ export default class extends Controller {
     contentsCss: String,
     specialCharacters: Array,
     radiusWords: Object,
-    filesWords: Object
+    filesWords: Object,
+    links: Object
   }
 
   connect() {
@@ -51,7 +52,8 @@ export default class extends Controller {
         contentsCss: this.contentsCssValue,
         specialCharacters: this.specialCharactersValue,
         radiusWords: this.radiusWordsValue,
-        filesWords: this.filesWordsValue
+        filesWords: this.filesWordsValue,
+        links: this.linksValue
       })
       this.startText = this.editor.getData()
       if (this.select.value !== this.filterValue) await this.stop()

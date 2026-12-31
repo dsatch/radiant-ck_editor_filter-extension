@@ -5,6 +5,15 @@ en:
       choose: "Picture or file from Assets"
       adding: "Adding…"
       close: "Close"
+    links:
+      page: "Page on this site"
+      search: "Find a page"
+      hint: "Type part of the page's title or address."
+      none: "No page found."
+      failed: "The pages couldn't be searched. Please try again."
+      unpublished: "The link won't work until it's published."
+      numbered: "Page %{id}"
+      missing: "Page %{id}, which isn't there"
     radius:
       change: "Double-click to change this tag"
       box: "Code the editor leaves as it is."

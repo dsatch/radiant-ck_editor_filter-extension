@@ -54,6 +54,19 @@ module RadiantCkEditorFilter
       assert_equal "Picture or file from Assets", words["choose"]
     end
 
+    test "the control carries the words for links, and where pages are found if the site can" do
+      get "/admin/pages/#{@page.id}/edit"
+      links = JSON.parse(editor_controls.first["links"])
+      used = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/links_plugin.js")).scan(/words\.(\w+)/).flatten.uniq
+      assert_equal used.sort, links["words"].keys.sort
+      assert_equal "Page %{id}", links["words"]["numbered"], "the page's number is put in by the script"
+      assert_nil links["pagesUrl"], "without the Page Finder extension"
+      refute links["absolute"]
+      view = ApplicationController.new.tap { _1.request = ActionDispatch::TestRequest.create }.view_context
+      view.define_singleton_method(:admin_find_page_path) { |format:| "/admin/pages/find.#{format}" }
+      assert_match "/admin/pages/find.json", view.render("radiant_ck_editor_filter/editor", textarea: "a", select: "b")
+    end
+
     test "with no settings, no stylesheet and no extra characters" do
       get "/admin/pages/#{@page.id}/edit"
       control = editor_controls.first
@@ -70,6 +83,7 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius")
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
+      assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
     end
 
@@ -87,7 +101,7 @@ module RadiantCkEditorFilter
       importmap = JSON.parse(css_select("script[type=importmap]").first.text)["imports"]
       stylesheet = css_select("head link[href*='ckeditor5/ckeditor5']").first["href"]
       paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
-                                  "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "controllers/ck_editor_controller") << stylesheet
+                                  "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "radiant_ck_editor_filter/links_plugin", "controllers/ck_editor_controller") << stylesheet
       paths.each do |path|
         get path
         assert_response :success, path
