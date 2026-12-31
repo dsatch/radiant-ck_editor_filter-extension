@@ -13,6 +13,7 @@ export default class extends Controller {
     specialCharacters: Array,
     radiusWords: Object,
     filesWords: Object,
+    pasteWords: Object,
     links: Object
   }
 
@@ -53,6 +54,7 @@ export default class extends Controller {
         specialCharacters: this.specialCharactersValue,
         radiusWords: this.radiusWordsValue,
         filesWords: this.filesWordsValue,
+        pasteWords: this.pasteWordsValue,
         links: this.linksValue
       })
       this.startText = this.editor.getData()

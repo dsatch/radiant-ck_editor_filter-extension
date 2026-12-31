@@ -67,6 +67,13 @@ module RadiantCkEditorFilter
       assert_match "/admin/pages/find.json", view.render("radiant_ck_editor_filter/editor", textarea: "a", select: "b")
     end
 
+    test "the control carries the words for pasting" do
+      get "/admin/pages/#{@page.id}/edit"
+      words = JSON.parse(editor_controls.first["paste-words"])
+      assert_equal %w[button next], words.keys.sort
+      assert_equal "Paste the words only", words["button"]
+    end
+
     test "with no settings, no stylesheet and no extra characters" do
       get "/admin/pages/#{@page.id}/edit"
       control = editor_controls.first
@@ -84,6 +91,9 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
       assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
+      %w[paste paste_plugin].each do |name|
+        assert_match %r{/radiant_ck_editor_filter/#{name}(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/#{name}")
+      end
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
     end
 
@@ -101,7 +111,8 @@ module RadiantCkEditorFilter
       importmap = JSON.parse(css_select("script[type=importmap]").first.text)["imports"]
       stylesheet = css_select("head link[href*='ckeditor5/ckeditor5']").first["href"]
       paths = importmap.values_at("ckeditor5", "radiant_ck_editor_filter/editor", "radiant_ck_editor_filter/radius",
-                                  "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "radiant_ck_editor_filter/links_plugin", "controllers/ck_editor_controller") << stylesheet
+                                  "radiant_ck_editor_filter/radius_plugin", "radiant_ck_editor_filter/files_plugin", "radiant_ck_editor_filter/links_plugin",
+                                  "radiant_ck_editor_filter/paste", "radiant_ck_editor_filter/paste_plugin", "controllers/ck_editor_controller") << stylesheet
       paths.each do |path|
         get path
         assert_response :success, path

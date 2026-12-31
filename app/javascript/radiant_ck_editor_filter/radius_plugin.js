@@ -3,11 +3,11 @@
 // delete whole, so neither can be spoilt by the editor's buttons. A double
 // click, Enter, or a box's Edit button opens it to be changed.
 import {
-  Plugin, Dialog, View, toWidget, viewToModelPositionOutsideModelElement, viewToPlainText, plainTextToHtml
+  Plugin, Dialog, View, toWidget, viewToModelPositionOutsideModelElement, viewToPlainText
 } from "ckeditor5"
-import { markForEditor, restoreRadiusTags, changes, labelWrittenTags, boxed } from "radiant_ck_editor_filter/radius"
+import { markForEditor, restoreRadiusTags, changes, boxed } from "radiant_ck_editor_filter/radius"
 
-const OURS = "application/x-radiant-ckeditor"
+export const OURS = "application/x-radiant-ckeditor"
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const ELEMENTS = [
   { model: "radiusTag", attribute: "tag", view: "radius-tag", data: "data-tag" },
@@ -118,8 +118,8 @@ export class RadiusTags extends Plugin {
     this.listenTo(data, "set", (_event, [given]) => check(given), { priority: "lowest" })
   }
 
-  // Pasting pastes the words alone, with any Radius tags in them as labels.
   // What's copied or dragged from an editor of ours comes as it was there.
+  // The rest is paste_plugin.js's.
   clipboard() {
     const { document } = this.editor.editing.view
     this.listenTo(document, "clipboardOutput", (_event, { content, dataTransfer }) => {
@@ -133,9 +133,7 @@ export class RadiusTags extends Plugin {
 
     this.listenTo(document, "clipboardInput", (_event, data) => {
       const ours = data.dataTransfer.getData(OURS)
-      const words = data.dataTransfer.getData("text/plain")
       if (ours) data.content = this.toView(ours)
-      else if (words) data.content = this.toView(labelWrittenTags(plainTextToHtml(words)))
     }, { priority: "high" })
   }
 

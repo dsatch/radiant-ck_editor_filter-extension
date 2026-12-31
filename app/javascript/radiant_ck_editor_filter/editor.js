@@ -4,20 +4,21 @@
 // is only fetched on a page that uses it.
 //
 // Kept from the old set-up: Radius tags keep their place, shown as labels
-// and boxes of code (radius_plugin.js; CKEditor 4 hid them); pasting pastes
-// plain text (forcePasteAsPlainText); images align with the
+// and boxes of code (radius_plugin.js; CKEditor 4 hid them); images align with the
 // image-align-left, -center and -right classes; any HTML is kept
 // (allowedContent); comments are kept; tables are written without CKEditor
 // 5's figure; extra special characters and the editing stylesheet come from
 // the ck_editor.* settings; the toolbar's buttons, in CKEditor 5's terms.
 // The assets extension's files have a button and can be dropped in
 // (files_plugin.js), in place of the old asset bucket. The link button can
-// search for a page (links_plugin.js).
+// search for a page (links_plugin.js). Pasting keeps the formatting a page
+// can use, and has a button for the words alone, which was all CKEditor 4's
+// set-up pasted (paste_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
-// paste-from-Word buttons (the browser checks the spelling); paste code is
-// now a code block.
+// paste-from-Word buttons (the browser checks the spelling, and pasting
+// knows Word); paste code is now a code block.
 import {
   ClassicEditor, Plugin, Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript,
   Alignment, List, Indent, BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline,
@@ -27,29 +28,31 @@ import {
 } from "ckeditor5"
 import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
+import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, links = {} } = {}) {
+export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {} } = {}) {
   return {
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
     siteLinks: links,
+    sitePaste: { words: pasteWords },
     licenseKey: "GPL",
     plugins: [
       Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
       BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline, ImageInsertViaUrl,
       ImageStyle, ImageToolbar, ImageCaption, Table, TableCaption, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
-      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks,
+      GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {
       items: [
         "heading", "|", "undo", "redo", "|", "bold", "italic", "strikethrough", "subscript", "superscript", "|",
         "alignment", "|", "numberedList", "bulletedList", "outdent", "indent", "blockQuote", "|",
-        "codeBlock", "removeFormat", "|", "findAndReplace", "|",
+        "codeBlock", "pasteWords", "removeFormat", "|", "findAndReplace", "|",
         ...(filesStore() ? ["siteFiles"] : []), "insertImage", "insertTable", "horizontalLine", "specialCharacters", "|",
         "link", "bookmark", "|", "fontColor", "fontBackgroundColor", "|", "sourceEditing", "fullscreen"
       ],

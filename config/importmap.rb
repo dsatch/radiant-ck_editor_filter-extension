@@ -8,4 +8,6 @@ pin "radiant_ck_editor_filter/radius", to: "radiant_ck_editor_filter/radius.js",
 pin "radiant_ck_editor_filter/radius_plugin", to: "radiant_ck_editor_filter/radius_plugin.js", preload: false
 pin "radiant_ck_editor_filter/files_plugin", to: "radiant_ck_editor_filter/files_plugin.js", preload: false
 pin "radiant_ck_editor_filter/links_plugin", to: "radiant_ck_editor_filter/links_plugin.js", preload: false
+pin "radiant_ck_editor_filter/paste", to: "radiant_ck_editor_filter/paste.js", preload: false
+pin "radiant_ck_editor_filter/paste_plugin", to: "radiant_ck_editor_filter/paste_plugin.js", preload: false
 pin "ckeditor5", to: "ckeditor5/ckeditor5.js", preload: false

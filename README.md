@@ -85,6 +85,25 @@ they can be typed there.
 
 Another extension can find the pages: `links_plugin.js` says how.
 
+## Pasting
+
+Pasting from Word, Google Docs or a web page keeps headings, bold, italics,
+crossed-out words, subscripts, superscripts, lists, links, tables and quotes.
+Fonts, colours, sizes, underlining, alignment and pictures are left out: add
+pictures from Assets. The page's title is its first heading, so a document's
+"Heading 1" becomes the editor's Heading 1, which is an `h2`, and the rest
+follow.
+
+Text from a PDF comes with a line break wherever the page's edge was. Those
+lines are joined into paragraphs, and words split by a hyphen are mended. A
+list, an address or a poem keeps its lines. PDFs differ, so check the text: two
+paragraphs can run together where the first one's last line is full, and a PDF's
+tables and columns can come out of order.
+
+The clipboard button, "Paste the words only", leaves out all formatting. So
+does Ctrl+Shift+V, or ⌘⇧V on a Mac. The browser may ask first whether the
+clipboard can be read, or the button may ask you to paste.
+
 ## A small editor for members
 
 For text members write on the public site, such as the membership manager's
@@ -120,11 +139,11 @@ italic, strikethrough, sub- and superscript, alignment, lists, indents,
 quotes, find and replace, images, tables, horizontal lines, special
 characters, links, anchors as bookmarks, text and background colours, the
 HTML source and full screen); any HTML (`allowedContent`); comments; image
-alignment with the `image-align-left`, `-center` and `-right` classes;
-pasting as plain text. Tables are written
+alignment with the `image-align-left`, `-center` and `-right` classes. Tables are written
 without CKEditor 5's `<figure>`, though with a `table` class.
 
-The asset bucket button is now the Assets button (see above).
+The asset bucket button is now the Assets button (see above). Pasting kept
+only the words, which is now a button (see Pasting).
 
 Not kept: the page preview button (Radiant 1's
 page preview extension), the Styles menu (CKEditor 4's sample styles), and

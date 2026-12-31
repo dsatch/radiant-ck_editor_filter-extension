@@ -14,6 +14,9 @@ en:
       unpublished: "The link won't work until it's published."
       numbered: "Page %{id}"
       missing: "Page %{id}, which isn't there"
+    paste:
+      button: "Paste the words only"
+      next: "Now paste, with Ctrl+V, or ⌘V on a Mac. Only the words will go in."
     radius:
       change: "Double-click to change this tag"
       box: "Code the editor leaves as it is."
