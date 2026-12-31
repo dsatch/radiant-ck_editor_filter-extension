@@ -21,7 +21,8 @@
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
 // (CKEditor 4's sample styles) and the spell-check-as-you-type and
 // paste-from-Word buttons (the browser checks the spelling, and pasting
-// knows Word); paste code is now a code block.
+// knows Word); the code button puts Radius tags and HTML in, as Paste code
+// did (radius_plugin.js).
 import {
   ClassicEditor, Plugin, Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript,
   Alignment, List, Indent, BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline,
@@ -60,7 +61,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       items: [
         "heading", "|", "undo", "redo", "|", "bold", "italic", "strikethrough", "subscript", "superscript", "|",
         "alignment", "|", "numberedList", "bulletedList", "outdent", "indent", "blockQuote", "|",
-        "codeBlock", "pasteWords", "removeFormat", "|", "findAndReplace", "|",
+        "siteCode", "pasteWords", "removeFormat", "|", "findAndReplace", "|",
         ...(filesStore() ? ["siteFiles"] : []), "insertImage", "insertTable", "horizontalLine", "specialCharacters", "|",
         "link", "bookmark", "|", "fontColor", "fontBackgroundColor", "|", "sourceEditing", "fullscreen"
       ],

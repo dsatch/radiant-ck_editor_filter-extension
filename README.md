@@ -44,7 +44,18 @@ Each Radius tag is shown as a label in the text, such as `<r:title />`, and
 written back as it was. A label moves, copies and deletes whole. It can be
 made bold or put in a link like the words round it. Double-click it, or press
 Enter with it selected, to change the tag. Tags pasted as words become
-labels. To write new ones, use the Source button.
+labels.
+
+The **Insert code** button (`<>`) puts Radius tags, HTML, or both where the
+cursor is. To change several tags at once, select them and press the same
+button, now **Edit the selected code**: they open together as one piece of
+code. Click one tag of a pair, such as `<r:find>`, and press the button, and
+everything up to its closing tag opens. A selection that runs from one
+paragraph into another opens both paragraphs whole. Save with the box empty to
+delete what was selected.
+
+An opening or closing tag can't be dragged on its own, as that would leave its
+partner behind. To move a pair, select all of it, then cut and paste.
 
 Some things CKEditor 5 has no place for, and would move or drop: a loop
 round list items or table rows (`<ul><r:children:each><li>...`), or a second
@@ -180,7 +191,7 @@ Not kept: the page preview button (Radiant 1's
 page preview extension), the Styles menu (CKEditor 4's sample styles), and
 the spell-check-as-you-type and paste-from-Word buttons. The browser checks
 the spelling instead, in the languages it's set to. "Paste code" is
-now a code block.
+now Insert code, which also opens code that's already there.
 
 ## Tests
 

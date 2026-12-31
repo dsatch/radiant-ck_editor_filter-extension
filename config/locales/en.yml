@@ -25,6 +25,9 @@ en:
       none: "No style"
       clean: "Remove widths and formatting"
     radius:
+      insert: "Insert code"
+      insertButton: "Insert"
+      editSelected: "Edit the selected code"
       change: "Double-click to change this tag"
       box: "Code the editor leaves as it is."
       edit: "Edit"
