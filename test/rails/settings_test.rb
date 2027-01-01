@@ -15,6 +15,15 @@ module RadiantCkEditorFilter
       end
     end
 
+    # Radiant's list of languages, on a user's page, reads every wording file
+    # and stops at YAML's aliases.
+    test "a user can be edited with the extension installed" do
+      ["/admin/preferences/edit", "/admin/users/#{User.find_by!(admin: true).id}/edit"].each do |path|
+        get path
+        assert_response :success, path
+      end
+    end
+
     test "the settings page shows them, and its edit form changes them" do
       get "/admin/configuration"
       assert_response :success

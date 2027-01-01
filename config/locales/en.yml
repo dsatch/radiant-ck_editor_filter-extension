@@ -304,12 +304,19 @@ en:
       next:
         name: "The next page"
         said: "the next page%{by}"
-        fields: &sibling
+        fields:
           by:
             label: "In order of"
             options: { position: "the order set in Pages", published_at: "date published", title: "title" }
             said: { position: ", in the order set in Pages", published_at: ", by date published", title: ", by title", value: ", by %{value}" }
-      previous: { name: "The previous page", said: "the previous page%{by}", fields: *sibling }
+      previous:
+        name: "The previous page"
+        said: "the previous page%{by}"
+        fields:
+          by:
+            label: "In order of"
+            options: { position: "the order set in Pages", published_at: "date published", title: "title" }
+            said: { position: ", in the order set in Pages", published_at: ", by date published", title: ", by title", value: ", by %{value}" }
       page: { name: "The page being shown", said: "the page being shown" }
       related_pages: { name: "Related pages", said: "the pages related to it" }
       aggregate:
@@ -320,13 +327,15 @@ en:
       children_each:
         name: "Each page below"
         said: "page below it, %{order}%{limit}"
-        fields: &listed
+        fields:
           order: { label: "Order" }
           limit: { label: "How many, or blank for all", said: ", up to %{value}" }
       grandchildren_each:
         name: "Each page two levels below"
         said: "page two levels below it, %{order}%{limit}"
-        fields: *listed
+        fields:
+          order: { label: "Order" }
+          limit: { label: "How many, or blank for all", said: ", up to %{value}" }
       aggregate_each:
         name: "Each of them"
         said: "of them, %{order}"
@@ -334,7 +343,9 @@ en:
       aggregate_children_each:
         name: "Each page below them"
         said: "page below them, %{order}%{limit}"
-        fields: *listed
+        fields:
+          order: { label: "Order" }
+          limit: { label: "How many, or blank for all", said: ", up to %{value}" }
       related_pages_each: { name: "Each of them", said: "of them" }
       if_children: { name: "It has pages below it", said: "it has pages below it", said_not: "it has no pages below it" }
       if_grandchildren: { name: "It has pages two levels below", said: "it has pages two levels below it", said_not: "it has no pages two levels below it" }
@@ -347,12 +358,12 @@ en:
         name: "It's dated after a day"
         said: "it's dated after %{than}"
         said_not: "it isn't dated after %{than}"
-        fields: { than: &day { label: "Which day", hint: "Such as 1 August 2026, or today." } }
+        fields: { than: { label: "Which day", hint: "Such as 1 August 2026, or today." } }
       if_date_earlier:
         name: "It's dated before a day"
         said: "it's dated before %{than}"
         said_not: "it isn't dated before %{than}"
-        fields: { than: *day }
+        fields: { than: { label: "Which day", hint: "Such as 1 August 2026, or today." } }
       if_self: { name: "It's the page being shown", said: "it's the page being shown", said_not: "it isn't the page being shown" }
       if_ancestor_or_self:
         name: "It's the page being shown, or above it"
@@ -391,8 +402,8 @@ en:
         name: "How it starts"
         said: "the first %{words} words of what's inside"
         said_with: "the first %{words} words of its %{part}"
-        fields: { words: { label: "How many words", blank: "few" }, part: &part { label: "Which part, or blank for the main text", blank: "main text" } }
-      content: { name: "All of a part", said: "all of its %{part}", fields: { part: *part } }
+        fields: { words: { label: "How many words", blank: "few" }, part: { label: "Which part, or blank for the main text", blank: "main text" } }
+      content: { name: "All of a part", said: "all of its %{part}", fields: { part: { label: "Which part, or blank for the main text", blank: "main text" } } }
       author: { name: "Its author", said: "its author" }
       path: { name: "Its address", said: "its address" }
       url: { name: "Its full address", said: "its address" }
