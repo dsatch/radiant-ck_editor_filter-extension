@@ -26,8 +26,16 @@
       .ck-content .site-card strong { grid-column: 1; }
       .ck-content .site-card-inside > span { grid-column: 1; }
       .ck-content .site-card button { grid-column: 2; grid-row: 1 / span 2; font: inherit; padding: 2px 10px; cursor: pointer; }
+      .ck-content .radius-frame { margin: 1em 0; background: #f1f8fb; border: 2px dashed #3f7590; border-radius: 6px; clear: both; }
+      .ck-content .radius-frame-caption button { display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 0.4em 0.8em; font: bold 13px/1.5 sans-serif; text-align: left; color: #173b4d; background: #d6e8ef; border: 0; border-radius: 3px 3px 0 0; cursor: pointer; white-space: normal; }
+      .ck-content .radius-frame-caption button:is(:hover, :focus-visible) { text-decoration: underline; }
+      .ck-content .radius-frame-caption button:focus-visible { outline: 2px solid #2977ff; outline-offset: 1px; }
+      .ck-content .radius-frame:has(> .radius-frame-caption > .radius-frame-others) { background: #fbf7ee; border-color: #8a6a2f; }
+      .ck-content .radius-frame-caption button.radius-frame-others { color: #4d3705; background: #efe3c9; }
+      .ck-content .radius-frame-within { padding: 0.25em 0.8em; min-height: 1.5em; border: 0 !important; }
       .ck .site-forms-button.ck-button { font-weight: bold; }
       .ck.ck-dropdown .ck-button.site-forms-button .ck-button__label { width: auto; }
+      .ck.ck-dropdown__panel:has(.site-form-choice) { overflow: auto; }
       .ck.ck-dropdown__panel .ck-button.site-form-choice { height: auto; padding: 0.4em 1em; flex-direction: column; align-items: flex-start; text-align: left; }
       .ck.ck-dropdown__panel .ck-button.site-paste-choice { display: grid; grid-template-columns: 1fr auto; column-gap: 1.5em; width: max-content; min-width: 100%; height: auto; padding: 0.4em 1em; text-align: left; }
       .ck.ck-dropdown__panel .site-paste-choice .site-form-about { grid-column: 1 / -1; grid-row: 2; }
@@ -52,6 +60,10 @@
       .ck.site-form .site-form-found button { display: block; width: 100%; padding: 5px 8px; font: inherit; color: inherit; text-align: left; background: none; border: 0; border-bottom: 1px solid #ddd; cursor: pointer; }
       .ck.site-form .site-form-found button:is(:hover, :focus) { background: #eef4fd; }
       .ck.site-form p { margin: 0 0 0.5em; }
+      .ck.site-form .site-form-warning { padding: 0.5em 0.75em; color: #333; background: #fbe9e7; border: 1px solid #b8291f; border-radius: 4px; }
+      .ck.site-form .site-form-note { margin: 0 0 1em; }
+      .ck.site-form .site-form-long { max-height: 14em; overflow: auto; }
+      .ck.site-form .site-form-tags { max-height: 45vh; }
       .ck.site-form .site-form-said { padding: 0.5em 0.75em; color: #333; background: #fffaf0; border: 1px solid #d9a93f; border-radius: 4px; }
       .ck.site-form [hidden] { display: none; }
       .ck.site-form summary { cursor: pointer; }
@@ -68,6 +80,7 @@
       .ck.ck-link-providers .site-page-about { order: 1; font-size: 12px; line-height: 1.4; color: #595959; }
       .ck.radius-change textarea { width: min(40em, 80vw); box-sizing: border-box; font: 13px/1.5 monospace; white-space: pre-wrap; }
       .ck.radius-change p { color: #a00; margin-top: 0.5em; }
+      .ck.radius-change .site-form-count { color: #333; }
       #content form label.ck.ck-voice-label { display: none; } /* over Radiant's #tab_control .pages .page label */
     </style>
     <% @ck_editor_styles_added = true %>
@@ -77,6 +90,7 @@
               styles: RadiantCkEditorFilter::Settings.table_styles(Radiant.config["ck_editor.table_styles"]) } %>
 <%# The tags these write are for pages, so messages go without. %>
 <% forms = local_assigns[:absolute] ? {} : RadiantCkEditorFilter::SiteForms.for_editor(current_user) %>
+<% forms[:tagsUrl] = admin_reference_path(:tags) if forms[:words] %>
 <span class="ck_editor_control" hidden data-controller="ck-editor"
       data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
       data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"

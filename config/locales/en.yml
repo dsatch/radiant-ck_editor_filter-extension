@@ -50,6 +50,10 @@ en:
       groups:
         pages: "Pages"
         reused: "Reused text"
+        who: "Who sees it"
+        people: "People and groups"
+        files: "Files and pictures"
+        extensions: "From other extensions"
         other: "Anything else"
       forms:
         list:
@@ -67,6 +71,12 @@ en:
         snippet:
           name: "Snippet"
           about: "Text or code kept once and used on many pages"
+        only:
+          name: "Only show to some people"
+          about: "Puts a frame round the paragraph you're in, or those you've selected"
+        find:
+          name: "Find another tag"
+          about: "Search every Radius tag this site has"
         code:
           name: "Write code"
           about: "Type or paste Radius tags and HTML"
@@ -131,6 +141,39 @@ en:
         page: "Choose a page first."
         pages: "Choose at least one page first."
         snippet: "Choose a snippet first."
+        group: "Tick at least one group first."
+      neededField: "%{label}: choose this first."
+      gone: "%{value}, which isn't there"
+      or: "%{first} or %{last}"
+      # Frames, for who sees part of a page.
+      frame:
+        only: "Only shown to:"
+        others: "Shown to everybody else"
+        change: "Change who sees this"
+        remove: "Remove the frame"
+        different: "Show them something different"
+        takesOut: "If you untick this, what's written for them is taken out."
+        note: "This changes what the page shows. It doesn't protect it. For anything confidential, use a page only members can open."
+      whoSees: "Who sees this part"
+      whos:
+        member: "Members"
+        not: "People who aren't members"
+        group: "People in certain groups"
+        notgroup: "People who aren't in certain groups"
+      everybodyElse: "Everybody else"
+      groupsLabel: "People in any of these groups"
+      findGroup: "Find a group"
+      who:
+        member: "members"
+        not: "people who aren't members"
+        group: "people in %{groups}"
+        notgroup: "people who aren't in %{groups}"
+      tags:
+        search: "What are you looking for?"
+        looking: "Looking for the site's tags…"
+        count: "Tags found: %{count}"
+        none: "No tag found."
+        failed: "The tags couldn't be loaded. Please try again."
       # What cards and labels say.
       numbered: "page %{id}"
       missing: "page %{id}, which isn't there"

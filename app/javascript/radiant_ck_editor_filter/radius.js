@@ -10,6 +10,10 @@
 // (contents), and the smallest part round what changed goes in whole, as a
 // box of code (<radius-box>). Any text can be edited, and nothing's lost.
 //
+// A pair of tags round whole blocks that shows them only to some people
+// (r:if_member) is a frame instead (<radius-frame>), and what's in it is
+// edited as any text is.
+//
 // No imports, so it can be tested without a browser.
 
 const RADIUS_TAG = /<\/?r:[^>]*>/g
@@ -65,13 +69,18 @@ function walk(tokens, visit) {
 
 // What's beside a Radius tag: a space, text ("~"), or nothing. Space
 // between a tag and an element doesn't count, as CKEditor drops it.
-function side(tokens, index, step) {
+function side(tokens, index, step, between) {
   const next = tokens[index + step]
   if (!next || next.type !== "text") return ""
+  const beyond = tokens[index + 2 * step]
+  // Nor does any beside the tags of a frame, which stand between blocks.
+  if (between && !next.text.trim() && beyond?.type === "radius" && (frameOf(tokens[index].text) || frameOf(beyond.text))) return ""
   const text = next.text.replace(/&nbsp;|&#160;|\u00a0/g, " ")
   if (!text.trim()) return tokens[index + 2 * step]?.type === "radius" ? " " : ""
   return /\s/.test(step < 0 ? text.at(-1) : text[0]) ? " " : "~"
 }
+
+const standsAlone = (stack) => !stack.length || BLOCK_CONTAINERS.has(stack.at(-1))
 
 // Formatting a tag can sit in. CKEditor writes it in its own order and
 // names (bold in a style becomes <strong>), and visitors see the same.
@@ -94,7 +103,7 @@ function contents(tokens) {
   }
   walk(tokens, (token, index, stack) => {
     if (token.type === "radius") {
-      add({ index, radius: true, what: `${side(tokens, index, -1)}${token.text}${side(tokens, index, 1)} in ${place(stack)}` })
+      add({ index, radius: true, what: `${side(tokens, index, -1, standsAlone(stack))}${token.text}${side(tokens, index, 1, standsAlone(stack))} in ${place(stack)}` })
     } else if (token.type === "text") {
       const text = decode(token.text).replace(/[\s\u00a0\u200b\ufeff]+/g, "")
       if (!text) return
@@ -153,24 +162,30 @@ export const attributeTokens = (value) =>
 export const writtenTags = (value) => value.replace(/\{radius:([A-Za-z0-9%._-]*)\}/g, (_token, tag) => decodeURIComponent(tag))
 
 const label = (tag, alone) => `<radius-tag data-tag="${encode(tag)}"${alone ? ' data-alone="1"' : ""}></radius-tag>`
+const frame = (tag) => `<radius-frame data-tag="${encode(tag)}"><radius-within>`
+const FRAME_END = "</radius-within></radius-frame>"
 const box = (html) => `<radius-box data-html="${encode(html)}"></radius-box>`
 
 // Going into the editor: each Radius tag becomes a label, one in an
 // attribute (href="<r:url />") a {radius:...} token, and each of boxes, given
 // as [from, to] in the tokens, a box. Each of lines, given the same way, is
-// several tags in one label. A label is "alone" where its tag stands between
-// blocks.
-export function markRadiusTags(html, boxes = [], lines = []) {
+// several tags in one label, and each of frames a frame. A label is "alone"
+// where its tag stands between blocks.
+export function markRadiusTags(html, boxes = [], lines = [], frames = []) {
   const tokens = tokenize(html)
   let marked = ""
   walk(tokens, (token, index, stack) => {
     const holding = (parts) => parts.find(([from, to]) => from <= index && index < to)
     const inside = holding(boxes), line = !inside && holding(lines)
-    const alone = !stack.length || BLOCK_CONTAINERS.has(stack.at(-1))
+    const alone = standsAlone(stack)
     if (inside) {
       if (inside[0] === index) marked += box(textOf(tokens, inside))
     } else if (line) {
       if (line[0] === index) marked += label(textOf(tokens, line), alone)
+    } else if (frames.some(([from]) => from === index)) {
+      marked += frame(token.text)
+    } else if (frames.some(([, to]) => to === index + 1)) {
+      marked += FRAME_END
     } else if (token.type === "radius") {
       marked += label(token.text, alone)
     } else if (token.type === "tag") {
@@ -195,7 +210,14 @@ const ALONE_PARAGRAPH = new RegExp(`<p>((?:\\s|&nbsp;)*${ALONE}(?:\\s|&nbsp;|${A
 // paragraph CKEditor put round a tag standing between blocks, and without
 // the ids CKEditor gives list items.
 export function restoreRadiusTags(html) {
+  const open = []
   return String(html ?? "")
+    .replace(/<radius-frame[^>]* data-tag="([^"]*)"[^>]*>\s*<radius-within[^>]*>|<\/radius-within>\s*<\/radius-frame>/g, (_element, tag) => {
+      if (tag === undefined) return `\n${open.pop()}`
+      const written = decodeURIComponent(tag)
+      open.push(`</${pairOf(written).name}>`)
+      return `${written}\n`
+    })
     .replace(/ data-list-item-id="[^"]*"/g, "")
     .replace(ALONE_PARAGRAPH, (_paragraph, inside) => inside.replace(/&nbsp;/g, " "))
     .replace(/\{radius:([A-Za-z0-9%._-]*)\}/g, (_token, tag) => decodeURIComponent(tag))
@@ -235,12 +257,53 @@ export const pairOf = (tag) => {
   return name && !single ? { name, closing: Boolean(closing), away: !/^r:(?:if|unless)_/.test(name) } : null
 }
 
+// What a frame's opening tag says: whether it's for the people the tag names
+// or for everybody else, and the groups it names, as they're written. Nothing
+// for any other tag.
+const FRAME = /^<\/?r:(if|unless)_member(?: group="([^"<>]*)")?\s*>$/
+export function frameOf(tag) {
+  const [, kind, groups = ""] = tag.match(FRAME) || []
+  return kind ? { others: kind === "unless", groups } : null
+}
+export const frameTag = ({ others, groups }) => `<r:${others ? "unless" : "if"}_member${groups ? ` group="${groups}"` : ""}>`
+
+// The pairs that are frames: those standing between blocks, or filling a
+// table's cell, with nothing but whole blocks inside.
+const BLOCKS = new Set(["address", "article", "aside", "blockquote", "div", "dl", "fieldset", "figure", "footer", "form", "h1", "h2", "h3", "h4",
+  "h5", "h6", "header", "hr", "main", "nav", "ol", "p", "pre", "section", "table", "ul"])
+function frameParts(tokens) {
+  const framing = []
+  walk(tokens, ({ type, text }, index, stack) => {
+    framing[index] = type === "radius" && frameOf(text) && (standsAlone(stack) || /^t[dh]$/.test(stack.at(-1)))
+  })
+  return parts(tokens).filter(([from, to]) => {
+    if (!framing[from] || !framing[to - 1] || to - from < 3) return false
+    const inside = tokens.slice(from + 1, to - 1), open = []
+    let holds = false
+    for (const { type, text, name, closing, selfClosing } of inside) {
+      if (type === "text" && !open.length && text.trim()) return false
+      if (type === "radius" && !open.length) holds = true
+      if (type !== "tag") continue
+      if (closing) {
+        if (open.pop() !== name) return false
+      } else {
+        if (!open.length && !BLOCKS.has(name)) return false
+        holds = true
+        if (!selfClosing && !VOID.has(name)) open.push(name)
+      }
+    }
+    return holds && !open.length
+  })
+}
+
 // The parts that are a form's work (forms.js), as boxes and lines. recognise
-// is given a part's code, and whether it's inside a tag that goes to another
-// page, and says "box", "line" or nothing. The biggest is taken first.
+// is given a part's code, whether it's inside a tag that goes to another
+// page, and whether it stands between blocks, and says "box", "line" or
+// nothing. The biggest is taken first.
 function formParts(tokens, recognise) {
-  const boxes = [], lines = [], away = []
+  const boxes = [], lines = [], away = [], alone = []
   const open = []
+  walk(tokens, (_token, index, stack) => { alone[index] = standsAlone(stack) })
   tokens.forEach((token, index) => {
     away[index] = open.some((one) => one.away)
     const pair = token.type === "radius" && pairOf(token.text)
@@ -254,7 +317,7 @@ function formParts(tokens, recognise) {
   for (const part of parts(tokens).reverse()) {
     const [from, to] = part
     if (to - from < 2 || [...boxes, ...lines].some(([start, end]) => from < end && start < to)) continue
-    const kind = recognise(textOf(tokens, part), away[from])
+    const kind = recognise(textOf(tokens, part), away[from], alone[from])
     if (kind) (kind === "box" ? boxes : lines).push(part)
   }
   return { boxes, lines }
@@ -262,12 +325,14 @@ function formParts(tokens, recognise) {
 
 // The text marked for the editor, with a box round each part it would
 // change. roundTrip is what the editor makes of a marked text. A text it
-// can't take any other way is one box. recognise is for the forms (formParts).
-export function markForEditor(html, roundTrip, recognise = () => null) {
+// can't take any other way is one box. recognise is for the forms (formParts),
+// and framed says whether to make frames.
+export function markForEditor(html, roundTrip, recognise = () => null, framed = false) {
   if (!/[<&]/.test(html)) return html
   const tokens = tokenize(html), was = contents(tokens), choices = parts(tokens)
   const forms = formParts(tokens, recognise)
-  const mark = (boxes) => markRadiusTags(html, boxes, forms.lines)
+  const frames = framed ? frameParts(tokens) : []
+  const mark = (boxes) => markRadiusTags(html, boxes, forms.lines, frames)
   const changed = (boxes) => firstChange(was, contents(tokenize(restoreRadiusTags(roundTrip(mark(boxes))))))
   let boxes = forms.boxes
   for (let tries = 0; tries < 200; tries++) {

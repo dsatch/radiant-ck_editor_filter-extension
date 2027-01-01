@@ -85,6 +85,11 @@ can show from the rest of the site:
   the page above.
 - **Next and previous links**, through the pages in a section.
 - **Snippet**.
+- **Only show to some people**: see [Showing a part to some people](#showing-a-part-to-some-people).
+- Forms from other extensions, such as an officer's details, a group's files or a
+  search box. The menu has only those the site's extensions give it.
+- **Find another tag**: a search of every Radius tag the site has. The one you
+  choose opens as code, with its example to finish.
 - **Write code**: the same as the Insert code button.
 
 Each has a short form, which says what visitors will see and shows the code it
@@ -103,6 +108,77 @@ Some choices need other extensions: snippets, related pages
 page by its number instead of its title. Messages don't have the menu, as these
 tags are for pages. Nor do users who can't add Radius tags, with the page
 permissions extension, and they don't have the Insert code button either.
+
+### Showing a part to some people
+
+With the [membership manager](https://github.com/dsatch/Radiant-membership-manager-extension),
+**Only show to some people** puts a frame round the paragraph you're in, or those
+you've selected. Choose members, people who aren't members, or people in certain
+groups. You can add a second frame, with something different for everybody else.
+What's in a frame is edited as usual. Click the frame's name to change who sees it,
+or to remove the frame and keep the text.
+
+The tags are `<r:if_member>` and `<r:unless_member>`. Those already round whole
+paragraphs are shown as frames too. Within a sentence they're labels.
+
+This changes what a page shows. It doesn't protect it: for anything confidential,
+use a page only members can open.
+
+### Forms from other extensions
+
+An extension can add its own forms, in Ruby, in its engine's `config.to_prepare`:
+
+```ruby
+if defined?(RadiantCkEditorFilter) && RadiantCkEditorFilter.respond_to?(:form)
+  RadiantCkEditorFilter.list("forums") { Forum.order(:name).pluck(:id, :name) }
+  RadiantCkEditorFilter.form "latest_topics", needs: "forum:topics:latest", block: true,
+    fields: { number: { type: :number, start: 5 } },
+    code: '<r:forum:topics:latest limit="%{number}" />'
+end
+```
+
+- `code` is what the form writes, with `%{field}` where a field's part goes.
+- `needs` is a tag the site must have, or several.
+- `group` is where it goes in the menu: `:people`, `:files` or `:extensions`, which
+  it is if you leave it out.
+- `block: true` is for a tag that shows paragraphs or a list, so it gets a card of
+  its own. Code with a `<p>`, `<ul>` or the like in it always does.
+- `here: true` is for a tag about the page it's on.
+- `warn` gives the choices that bring up the form's warning, such as
+  `{ show: %w[phone email] }`.
+
+Each field has a `type`:
+
+- `:choice` or `:menu`, with `options`: each choice and the code it writes. That
+  code can have other fields in it, which show only while it's chosen.
+- `:menu` with `list`: one of a list's values. Add `blank: true` if it needn't be
+  chosen, and `code: ' id="%{value}"'` for what goes round it. A form isn't offered
+  while a list it needs is empty. The reader extension gives `groups`.
+- `:ticks`, with `options`, for any of them. `join` goes between them, `several`
+  goes round more than one, as in `"<p>%{ticked}</p>"`, and `required: true` asks for
+  at least one.
+- `:number`, from 1.
+
+The words go in the extension's locale file, under `site_forms`:
+
+```yaml
+en:
+  site_forms:
+    latest_topics:
+      name: "Latest forum topics"
+      about: "What people are talking about, as a list of links"
+      said: "the latest %{number}"
+      fields:
+        number:
+          label: "How many"
+```
+
+`said` is what the card says. A form can also have a `note` and a `warning`. A field
+can have a `hint`, `options` (each choice's words), `said` (each choice's words on
+the card, if they're different) and `blank` (the words for no choice).
+
+A form knows its own code again, so nothing extra is saved with a page. Code it
+would write differently stays as code.
 
 ## Pictures and files
 

@@ -7,6 +7,8 @@ pin "radiant_ck_editor_filter/editor", to: "radiant_ck_editor_filter/editor.js",
 pin "radiant_ck_editor_filter/radius", to: "radiant_ck_editor_filter/radius.js", preload: false
 pin "radiant_ck_editor_filter/radius_plugin", to: "radiant_ck_editor_filter/radius_plugin.js", preload: false
 pin "radiant_ck_editor_filter/forms", to: "radiant_ck_editor_filter/forms.js", preload: false
+pin "radiant_ck_editor_filter/extension_forms", to: "radiant_ck_editor_filter/extension_forms.js", preload: false
+pin "radiant_ck_editor_filter/frames_plugin", to: "radiant_ck_editor_filter/frames_plugin.js", preload: false
 pin "radiant_ck_editor_filter/forms_plugin", to: "radiant_ck_editor_filter/forms_plugin.js", preload: false
 pin "radiant_ck_editor_filter/files_plugin", to: "radiant_ck_editor_filter/files_plugin.js", preload: false
 pin "radiant_ck_editor_filter/links_plugin", to: "radiant_ck_editor_filter/links_plugin.js", preload: false

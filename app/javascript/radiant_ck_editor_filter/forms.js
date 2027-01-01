@@ -136,11 +136,12 @@ const LONGEST = 1500
 
 // The form code belongs to, and the choices it was made with, or nothing.
 // words are those that go in the page (previous and next). inside says the
-// code is within a tag that goes to another page.
-export function known(code, words, inside = false) {
+// code is within a tag that goes to another page. more are other extensions'
+// forms (extension_forms.js).
+export function known(code, words, inside = false, more = {}) {
   if (code.length > LONGEST || !/^\s*<(?:r:|ul>|p>)/.test(code)) return null
   const given = plain(code)
-  for (const [name, form] of Object.entries(FORMS)) {
+  for (const [name, form] of Object.entries({ ...FORMS, ...more })) {
     const values = form.read(given)
     if (!values || (inside && form.here?.(values)) || form.missing?.(values)) continue
     if (plain(form.write(values, words)) === given) return { name, form, values }

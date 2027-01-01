@@ -2,7 +2,9 @@
 // would change as a box of code (radius.js says which). Both move, copy and
 // delete whole, so neither can be spoilt by the editor's buttons. A double
 // click, Enter, or a box's Edit button opens it to be changed. A button puts
-// new code in, and opens what's selected as one piece of code.
+// new code in, and opens what's selected as one piece of code. Tags round
+// whole blocks that say who sees them are a frame, with the text inside
+// edited as usual (frames_plugin.js).
 import {
   Plugin, Command, Dialog, View, ButtonView, IconCode, ModelLiveRange, toWidget, viewToModelPositionOutsideModelElement, viewToPlainText
 } from "ckeditor5"
@@ -43,6 +45,11 @@ export class RadiusTags extends Plugin {
     return ELEMENTS.some(({ model }) => element?.is("element", model)) ? element : null
   }
 
+  get domConverters() {
+    const { data, editing } = this.editor
+    return [data.htmlProcessor.domConverter, editing.view.domConverter]
+  }
+
   schema() {
     const { schema } = this.editor.model
     schema.register("radiusTag", { inheritAllFrom: "$inlineObject", allowAttributes: ["tag", "alone"], allowAttributesOf: "$text" })
@@ -51,7 +58,7 @@ export class RadiusTags extends Plugin {
 
   convert() {
     const { editor } = this
-    for (const converter of [editor.data.htmlProcessor.domConverter, editor.editing.view.domConverter]) {
+    for (const converter of this.domConverters) {
       converter.inlineObjectElements.push("radius-tag")
       converter.blockElements.push("radius-box")
     }
@@ -142,7 +149,7 @@ export class RadiusTags extends Plugin {
     const toView = this.toView = processor.toView.bind(processor)
     const toData = this.toData = processor.toData.bind(processor)
     const roundTrip = (marked) => toData(data.toView(data.toModel(toView(marked), "$root")))
-    this.mark = (html) => markForEditor(html, roundTrip, this.forms?.recognise)
+    this.mark = (html) => markForEditor(html, roundTrip, this.forms?.recognise, this.forms?.framed)
     processor.toView = (html) => toView(this.mark(html))
     processor.toData = (fragment) => restoreRadiusTags(toData(fragment))
 
@@ -205,7 +212,7 @@ export class RadiusTags extends Plugin {
         if (selected && event.target.closest(".radius-tag, .radius-box") && !this.editor.isReadOnly) this.change(selected)
       })
     })
-    this.listenTo(document, "enter", open, { priority: "highest" })
+    this.listenTo(document, "enter", open, { context: "$capture", priority: "highest" }) // ahead of CKEditor's new line after a box
 
     // Dragging one tag of a pair away from the other would break them both.
     this.listenTo(document, "dragstart", (event, data) => {
@@ -292,8 +299,14 @@ export class RadiusTags extends Plugin {
     const [first, last] = pair ? [selected, pair].sort((a, b) => a.isBefore(b) ? -1 : 1) : []
     const range = pair ? model.createRange(model.createPositionBefore(first), model.createPositionAfter(last))
       : model.document.selection.getFirstRange()
+    if (range.start.parent === range.end.parent && model.schema.checkChild(range.start.parent, "$text")) return { range }
+    return { blocks: true, range: this.blocks(range) }
+  }
+
+  // The whole blocks a range is in.
+  blocks(range = this.editor.model.document.selection.getFirstRange()) {
+    const { model } = this.editor
     const holds = (parent, name) => model.schema.checkChild(parent, name)
-    if (range.start.parent === range.end.parent && holds(range.start.parent, "$text")) return { range }
     let common = range.getCommonAncestor()
     while (common.parent && !holds(common, "paragraph")) common = common.parent
     const depth = common.getPath().length
@@ -301,7 +314,7 @@ export class RadiusTags extends Plugin {
     let to = range.end.path[depth]
     // Ending at the very start of a block, such as after a triple click, doesn't include it.
     if (range.end.path.length > depth + 1 && (range.end.path.slice(depth + 1).some((at) => at > 0) || to === from)) to++
-    return { blocks: true, range: model.createRange(model.createPositionAt(common, from), model.createPositionAt(common, to)) }
+    return model.createRange(model.createPositionAt(common, from), model.createPositionAt(common, to))
   }
 
   // The chosen part as it would be saved, with a line for each block. The
@@ -475,7 +488,7 @@ export class RadiusTags extends Plugin {
     this.box({ title, content, save, finish, closed })
   }
 
-  // A dialog. finish says whether it can close, as does each of others, more
+  // A dialog. finish, if there's something to save, says whether it can close, as does each of others, more
   // buttons, given as { label, run }.
   box({ title, content, save, finish, others = [], closed }) {
     const { editor, words } = this
@@ -496,7 +509,7 @@ export class RadiusTags extends Plugin {
       content,
       onHide: closed,
       actionButtons: [
-        { label: save, class: "ck-button-action", withText: true, onExecute: end(finish) },
+        ...(finish ? [{ label: save, class: "ck-button-action", withText: true, onExecute: end(finish) }] : []),
         ...others.map(({ label, run }) => ({ label, withText: true, onExecute: end(run) })),
         { label: words.cancel, withText: true, onExecute: () => dialog.hide() }
       ]

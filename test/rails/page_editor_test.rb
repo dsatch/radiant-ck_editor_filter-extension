@@ -50,17 +50,48 @@ module RadiantCkEditorFilter
       get "/admin/pages/#{@page.id}/edit"
       forms = JSON.parse(editor_controls.first["forms"])
       assert_equal "Add from the site", forms["words"]["button"]
-      assert_equal %w[code around detail list snippet text].sort, forms["words"]["forms"].keys.sort
+      assert_equal %w[code around detail find list only snippet text].sort, forms["words"]["forms"].keys.sort
       source = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/forms.js"))
       orders = source[/ORDERS = \[(.*)\]/, 1].scan(/"/).size / 2
       assert_equal [orders, orders], forms["words"].values_at("orders", "sorted").map(&:size)
       # The tags here are Radiant's and the reader's: there are no snippets.
       assert_equal ["truncated"], forms["tags"]
       assert_equal [], forms["snippets"]
-      used = %w[forms forms_plugin].flat_map do |name|
+      assert_equal "/admin/reference/tags", forms["tagsUrl"]
+      used = %w[forms forms_plugin extension_forms frames_plugin].flat_map do |name|
         File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/#{name}.js")).scan(/(?<!links\.)(?<!radius\.)\bwords\.(\w+)/).flatten
       end
-      assert_equal forms["words"].keys.sort - ["and"], (used.uniq & forms["words"].keys).sort - ["and"]
+      # These are given whole, or taken apart, rather than by name.
+      whole = %w[and who or]
+      assert_equal forms["words"].keys.sort - whole, (used.uniq & forms["words"].keys).sort - whole
+    end
+
+    test "another extension's form comes with its words and lists, where its tag is" do
+      RadiantCkEditorFilter.list("trees") { [[3, "Rimu"], [4, "Kauri", 1]] }
+      RadiantCkEditorFilter.list("none") { [] }
+      form = ->(name, **more) { RadiantCkEditorFilter.form(name, code: "<r:title />", **more) }
+      form.("title_form", needs: "title", group: :people, fields: { tree: { type: :menu, list: "trees" } })
+      form.("no_tag", needs: %w[title no_such_tag])
+      form.("nothing_to_choose", fields: { tree: { type: :menu, list: "none" } })
+      form.("may_be_blank", fields: { tree: { type: :menu, list: "none", blank: true } })
+      I18n.backend.store_translations(:en, site_forms: { title_form: { name: "A title", said: "its title" } })
+      get "/admin/pages/#{@page.id}/edit"
+      forms = JSON.parse(editor_controls.first["forms"])
+      ours = forms["extensions"].select { %w[title_form no_tag nothing_to_choose may_be_blank].include?(_1["name"]) }
+      assert_equal %w[title_form may_be_blank], ours.map { _1["name"] }
+      assert_equal ["people", "<r:title />", { "name" => "A title", "about" => "", "said" => "its title" }], ours.first.values_at("group", "code", "words")
+      assert_equal "May be blank", ours.last["words"]["name"]
+      assert_equal [[3, "Rimu"], [4, "Kauri", 1]], forms["lists"]["trees"]
+    ensure
+      %w[title_form no_tag nothing_to_choose may_be_blank].each { RadiantCkEditorFilter.forms.delete(_1) }
+      %w[trees none].each { RadiantCkEditorFilter.lists.delete(_1) }
+    end
+
+    test "a form that isn't described properly is refused when it's added" do
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.form("wrong", code: "", group: :elsewhere) }
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.form("wrong", code: "", fields: { a: { type: :colour } }) }
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.form("wrong", code: "", blocks: true) }
+      assert_not RadiantCkEditorFilter.forms.key?("wrong")
     end
 
     test "somebody who can't add Radius tags has no menu for them" do
@@ -137,7 +168,7 @@ module RadiantCkEditorFilter
       assert_match %r{/radiant_ck_editor_filter/radius_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/radius_plugin")
       assert_match %r{/radiant_ck_editor_filter/files_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/files_plugin")
       assert_match %r{/radiant_ck_editor_filter/links_plugin(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/links_plugin")
-      %w[paste paste_plugin tables tables_plugin extras_plugin forms forms_plugin].each do |name|
+      %w[paste paste_plugin tables tables_plugin extras_plugin forms forms_plugin extension_forms frames_plugin].each do |name|
         assert_match %r{/radiant_ck_editor_filter/#{name}(-\w+)?\.js\z}, importmap.fetch("radiant_ck_editor_filter/#{name}")
       end
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
