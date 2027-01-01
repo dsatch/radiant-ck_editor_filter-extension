@@ -94,6 +94,8 @@ can show from the rest of the site:
 - **Only show to some people**: see [Showing a part to some people](#showing-a-part-to-some-people).
 - Forms from other extensions, such as an officer's details, a group's files or a
   search box. The menu has only those the site's extensions give it.
+- **Put tags together**: an empty outline, to fill with tags of your choice. See
+  [Tags inside tags](#tags-inside-tags).
 - **Find another tag**: a search of every Radius tag the site has. The one you
   choose opens as code, with its example to finish.
 - **Write code**: the same as the Insert code button.
@@ -114,6 +116,35 @@ Some choices need other extensions: snippets, related pages
 page by its number instead of its title. Messages don't have the menu, as these
 tags are for pages. Nor do users who can't add Radius tags, with the page
 permissions extension, and they don't have the Insert code button either.
+
+### Tags inside tags
+
+Tags are often put inside others: go to a group, then to its secretary, and show
+their phone number. A nest like that is one card, or one label in a sentence, which
+says what the whole of it does. **Change** opens its outline, a line for each tag,
+indented as they're nested:
+
+- **Go to**: another page, a group, a person.
+- **For each**: once for every page, file or topic there is.
+- **Only if**: what's inside shows only when something is so.
+- **Show**: a title, a link, a phone number.
+- **HTML** and **Words**, for what's between the tags.
+
+Click a line to change its details, add something inside or after it, put something
+round it, move it up or down, or remove it with or without what's inside. Only what
+works at that place is offered: a phone number needs a person to be gone to first. If
+a change leaves a line without what it needs, the line says so. **Undo** takes back
+one change at a time.
+
+Under the outline is **what visitors would see**, drawn by the site as you go, for
+somebody who isn't signed in. Nothing is saved, and links and scripts don't work in
+it. **Do more**, in the other forms, opens their tags as an outline.
+
+A tag that hasn't been described to the editor is shown by its own name. It can still
+be moved, removed, and added to.
+
+Nests with tables, forms, comments or long passages of text in them stay as code, as
+do contact forms. Code that isn't changed is saved exactly as it was.
 
 ### Showing a part to some people
 
@@ -185,6 +216,52 @@ the card, if they're different) and `blank` (the words for no choice).
 
 A form knows its own code again, so nothing extra is saved with a page. Code it
 would write differently stays as code.
+
+### Tags from other extensions
+
+So the outline can put an extension's tags in words, describe them beside its forms:
+
+```ruby
+if RadiantCkEditorFilter.respond_to?(:tag)
+  RadiantCkEditorFilter.tag "group", job: :go, to: :group,
+    fields: { id: { type: :menu, list: "groups" } }
+  RadiantCkEditorFilter.tag "group:name", job: :show, in: :group, write: "name"
+  RadiantCkEditorFilter.tag "group:if_levy", job: :if, in: :group, write: "if_levy", opposite: true
+end
+```
+
+- The name is the tag's whole name. Only tags the site has are offered. A part that
+  varies, such as an officer's role, is written `"%{role}:reader"`, with a field
+  called `role` whose type is `:name`.
+- `job` is `:go`, `:each`, `:if`, `:show` or `:hide`.
+- `in` is the place it works in: `:page`, which the outline starts in, or one that
+  another tag goes `to`. Leave it out for a tag that works anywhere.
+- `write` is how it's written there, if that's shorter than its name.
+- `opposite: true` is for an `if_` tag that has an `unless_` one.
+- `with` is a tag that always goes straight inside it, such as `each` in `aggregate`,
+  so that the two are one line.
+- `offer: false` is for a tag to put in words but not offer.
+
+`fields` are its attributes. Each has a `type`: `:text`, `:number`, `:menu` (with
+`options` or a `list`), `:page`, `:pages`, `:order`, `:name`, or `:inside` for the
+words in the tag. `start` is what it has to begin with, and `required: true` asks for
+it.
+
+The words go under `site_tags`, with `_` for each colon:
+
+```yaml
+en:
+  site_tags:
+    group:
+      name: "A group"
+      said: "the group: %{id}"
+      place: "a group"
+      fields: { id: { label: "Which group", blank: "this page's own" } }
+    group_if_levy: { name: "It has a levy", said: "the group has a levy", said_not: "the group has no levy" }
+```
+
+`name` is its button, and `said` its line. `place` is for a tag that goes somewhere, to
+finish the sentence "You're inside …".
 
 ## Pictures and files
 

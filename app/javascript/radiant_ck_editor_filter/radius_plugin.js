@@ -254,15 +254,16 @@ export class RadiusTags extends Plugin {
     })
   }
 
-  // Which tags make a pair, and which tags and boxes are inside a pair that
-  // goes to another page, such as r:find.
+  // Which tags make a pair, which tags and boxes are inside a pair that goes
+  // to another page, such as r:find, and the pairs round each.
   scan(root = this.editor.model.document.getRoot()) {
     const { version } = this.editor.model.document
     if (this.scanned?.root === root && this.scanned.version === version) return this.scanned
-    const partners = new Map(), away = new Set(), open = []
+    const partners = new Map(), away = new Set(), around = new Map(), open = []
     for (const one of this.editor.model.createRangeIn(root).getItems()) {
       if (!ELEMENTS.some(({ model }) => one.is("element", model))) continue
       if (open.some((other) => other.away)) away.add(one)
+      if (open.length) around.set(one, open.map(({ tag }) => tag.getAttribute("tag")))
       const pair = one.is("element", "radiusTag") && pairOf(one.getAttribute("tag"))
       if (!pair) continue
       if (!pair.closing) {
@@ -275,7 +276,7 @@ export class RadiusTags extends Plugin {
       open.length = at
       if (!open.some((other) => other.away)) away.delete(one)
     }
-    return this.scanned = { root, version, partners, away }
+    return this.scanned = { root, version, partners, away, around }
   }
 
   // The other tag of an opening or closing one's pair, if it has one.

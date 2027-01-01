@@ -50,7 +50,7 @@ module RadiantCkEditorFilter
       get "/admin/pages/#{@page.id}/edit"
       forms = JSON.parse(editor_controls.first["forms"])
       assert_equal "Add from the site", forms["words"]["button"]
-      assert_equal %w[code around detail find list only snippet text].sort, forms["words"]["forms"].keys.sort
+      assert_equal %w[code around detail find list only outline snippet text].sort, forms["words"]["forms"].keys.sort
       source = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/forms.js"))
       orders = source[/ORDERS = \[(.*)\]/, 1].scan(/"/).size / 2
       assert_equal [orders, orders], forms["words"].values_at("orders", "sorted").map(&:size)
@@ -58,7 +58,7 @@ module RadiantCkEditorFilter
       assert_equal ["truncated"], forms["tags"]
       assert_equal [], forms["snippets"]
       assert_equal "/admin/reference/tags", forms["tagsUrl"]
-      used = %w[forms forms_plugin extension_forms frames_plugin].flat_map do |name|
+      used = %w[forms forms_plugin form_fields extension_forms frames_plugin].flat_map do |name|
         File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/#{name}.js")).scan(/(?<!links\.)(?<!radius\.)\bwords\.(\w+)/).flatten
       end
       # These are given whole, or taken apart, rather than by name.
@@ -85,6 +85,35 @@ module RadiantCkEditorFilter
     ensure
       %w[title_form no_tag nothing_to_choose may_be_blank].each { RadiantCkEditorFilter.forms.delete(_1) }
       %w[trees none].each { RadiantCkEditorFilter.lists.delete(_1) }
+    end
+
+    test "the tags the site has come with their words, for the outline" do
+      get "/admin/pages/#{@page.id}/edit"
+      forms = JSON.parse(editor_controls.first["forms"])
+      kinds = forms["outline"]["kinds"].index_by { _1["name"] }
+      assert_equal "/admin/ck_editor/preview?page_id=#{@page.id}", forms["previewUrl"]
+      assert_includes kinds.keys, "children:each"
+      assert_not_includes kinds.keys, "related_pages:each", "the relations extension isn't here"
+      assert_includes forms["outline"]["names"], "unless_children"
+      kinds.each do |name, kind|
+        assert kind["words"].values_at("name", "said").all?(String), name
+        assert kind["words"]["said_not"], name if kind["opposite"]
+        assert_equal kind["fields"].keys.sort, (kind["words"]["fields"] || {}).keys.sort, name
+      end
+      used = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/outline_form.js")).scan(/words\.(\w+)/).flatten
+      missing = used.uniq - forms["words"]["outline"].keys - %w[outline sorted forms editCode remove writes fields place save insertButton name]
+      assert_empty missing
+    end
+
+    test "every tag described for Radiant has words in English" do
+      assert(RadiantCkEditorFilter.tags.values.all? { I18n.t(_1[:words], default: nil).is_a?(Hash) })
+    end
+
+    test "a tag that isn't described properly is refused when it's added" do
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.tag("wrong", job: :dance) }
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.tag("wrong", job: :show, fields: { a: { type: :colour } }) }
+      assert_raises(ArgumentError) { RadiantCkEditorFilter.tag("wrong", job: :show, where: :page) }
+      assert_not RadiantCkEditorFilter.tags.key?("wrong")
     end
 
     test "a form that isn't described properly is refused when it's added" do

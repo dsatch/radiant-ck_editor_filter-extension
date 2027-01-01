@@ -14,24 +14,23 @@
 import {
   Plugin, Command, View, ButtonView, ListView, ListItemView, ListItemGroupView, ModelLiveRange, createDropdown
 } from "ckeditor5"
-import { FORMS, ORDERS, DETAIL_NAMES, known, say } from "radiant_ck_editor_filter/forms"
+import { FORMS, known, say } from "radiant_ck_editor_filter/forms"
 import { extensionForm, isBlock } from "radiant_ck_editor_filter/extension_forms"
+import { FormFields, make, field, newId } from "radiant_ck_editor_filter/form_fields"
+import { SiteOutline } from "radiant_ck_editor_filter/outline_form"
 import { frameOf, frameTag } from "radiant_ck_editor_filter/radius"
 import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 import { SiteFrames } from "radiant_ck_editor_filter/frames_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 
-const MENU = { pages: ["list", "text", "detail", "around"], reused: ["snippet"], who: ["only"], people: [], files: [], extensions: [], other: ["find", "code"] }
+const MENU = { pages: ["list", "text", "detail", "around"], reused: ["snippet"], who: ["only"], people: [], files: [], extensions: [], other: ["outline", "find", "code"] }
 const NEEDS = { only: "if_member" }
-const WAIT = 250
-const MANY = 12 // a list longer than this can be searched
-let ids = 0
 
 export class SiteForms extends Plugin {
   static get requires() { return [RadiusTags, SiteFrames, SiteLinks] }
 
   init() {
-    const { words, tags = [], snippets = [], extensions = [], lists = {}, tagsUrl } = this.editor.config.get("siteForms") || {}
+    const { words, tags = [], snippets = [], extensions = [], lists = {}, tagsUrl, outline, previewUrl } = this.editor.config.get("siteForms") || {}
     if (!words) return
     Object.assign(this, { words: { ...words, forms: { ...words.forms } }, tags: new Set(tags), snippets, lists, tagsUrl, looking: new Set(), groups: {} })
     this.more = {}
@@ -51,6 +50,7 @@ export class SiteForms extends Plugin {
     this.radius = this.editor.plugins.get(RadiusTags)
     this.links = this.editor.plugins.get(SiteLinks)
     this.frames = this.editor.plugins.get(SiteFrames)
+    if (outline) this.outline = new SiteOutline(this, outline, previewUrl)
     this.radius.forms = this.frames.forms = this
     this.menu()
   }
@@ -58,8 +58,9 @@ export class SiteForms extends Plugin {
   // What radius.js asks of each part of a text.
   recognise = (code, inside, alone) => {
     const found = known(code, this.words.page, inside, this.more)
-    if (!found) return null
-    return this.isBlock(found.name, found.values) && (alone || isBlock(code)) ? "box" : "line"
+    if (found) return this.isBlock(found.name, found.values) && (alone || isBlock(code)) ? "box" : "line"
+    if (!this.outline?.read(code)) return null
+    return alone || isBlock(code) ? "box" : "line"
   }
 
   isBlock(name, values) {
@@ -82,7 +83,7 @@ export class SiteForms extends Plugin {
   // What to show for a tag or box, if it's a form's work.
   shown(element) {
     const found = this.knownIn(element)
-    if (!found) return null
+    if (!found) return this.outline?.shown(this.codeOf(element), element) || null
     const { name, values } = found
     return { name: this.words.forms[name].name, about: this.say(name, values), short: name === "detail" || (this.more[name] && !this.isBlock(name, values)) }
   }
@@ -131,7 +132,7 @@ export class SiteForms extends Plugin {
           const title = (name) => words.forms[name].name
           const theirs = [...(this.groups[group] || [])].sort((a, b) => title(a).localeCompare(title(b)))
           const needs = (name) => NEEDS[name] || FORMS[name]?.needs
-          const rows = [...ours.filter((name) => (!needs(name) || this.tags.has(needs(name))) && (name !== "find" || this.tagsUrl)), ...theirs]
+          const rows = [...ours.filter((name) => (!needs(name) || this.tags.has(needs(name))) && (name !== "find" || this.tagsUrl) && (name !== "outline" || this.outline)), ...theirs]
           if (!rows.length) continue
           const view = new ListItemGroupView(locale)
           view.label = words.groups[group]
@@ -154,7 +155,7 @@ export class SiteForms extends Plugin {
     about.setTemplate({ tag: "span", attributes: { class: ["site-form-about"] }, children: [{ text: words.forms[name].about }] })
     button.children.add(about)
     button.delegate("execute").to(item)
-    const own = { code: () => this.radius.code({ after: true }), only: () => this.frame(), find: () => this.find() }
+    const own = { code: () => this.radius.code({ after: true }), only: () => this.frame(), find: () => this.find(), outline: () => this.outline.open() }
     button.on("execute", () => own[name] ? own[name]() : this.form(name))
     item.children.add(button)
     return item
@@ -164,7 +165,7 @@ export class SiteForms extends Plugin {
   open(element) {
     const found = this.knownIn(element)
     if (found) this.form(found.name, found.values, element)
-    return Boolean(found)
+    return Boolean(found) || Boolean(this.outline?.open(element))
   }
 
   // A form, for something new or in place of element.
@@ -212,6 +213,7 @@ export class SiteForms extends Plugin {
       title: element ? words.change.replace("%{name}", words.forms[name].name) : words.forms[name].name,
       content, save: element ? radius.words.save : radius.words.insertButton, finish,
       others: [
+        ...(this.outline ? [{ label: words.outline.more, run: () => form.missing?.(given) ? finish() : this.asOutline(write(), element, place.toRange(), wrong) }] : []),
         { label: words.editCode, run: () => form.missing?.(given) ? finish() : this.asCode(write(), element, place.toRange(), inline()) },
         ...(element ? [{ label: words.remove, run: () => { if (!gone()) radius.removeWhole(element); return true } }] : [])
       ],
@@ -295,7 +297,7 @@ export class SiteForms extends Plugin {
   async find() {
     const { editor, words, radius } = this
     const place = ModelLiveRange.fromRange(editor.model.document.selection.getFirstRange())
-    const box = make("input", { type: "text", id: `site-form-${++ids}-find`, autocomplete: "off" })
+    const box = make("input", { type: "text", id: newId("find"), autocomplete: "off" })
     const found = make("div", { className: "site-form-found site-form-tags" }), about = make("p", { className: "site-form-count", textContent: words.tags.looking })
     about.setAttribute("role", "status")
     const content = new View(editor.locale)
@@ -343,6 +345,15 @@ export class SiteForms extends Plugin {
     return this.everyTag = tagsIn(new DOMParser().parseFromString(await response.text(), "text/html"))
   }
 
+  // The form's tags as an outline, to add to them or put things round them.
+  asOutline(code, element, range, wrong) {
+    const { editor, words } = this
+    if (!this.outline.treeOf(code)) return void (wrong.textContent = words.outline.noOutline)
+    editor.plugins.get("Dialog").hide()
+    if (!element && range.root.rootName !== "$graveyard") editor.model.change((writer) => writer.setSelection(range))
+    this.outline.open(element, code)
+  }
+
   // The form's code to be changed by hand. What a form can't show again is
   // left in the text as code.
   asCode(code, element, range, inline) {
@@ -368,221 +379,6 @@ class AddCommand extends Command {
   }
 }
 
-// The choices of one form, as fields that change given and then say so.
-class FormFields {
-  constructor(forms, name, given, changed) {
-    Object.assign(this, { forms, words: forms.words, name, given, changed, onSize: () => {} })
-    this.element = make("div", { className: "site-form-fields" })
-    // The dialog takes Tab, to go round its own parts. Here it goes from
-    // field to field, as in any form.
-    this.element.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape") event.stopPropagation()
-    })
-    this.draw()
-  }
-
-  focus() { this.element.querySelector("input:checked, input:not([type=radio]), select")?.focus() }
-  stop() { clearTimeout(this.timer); this.asking?.abort() }
-
-  draw() {
-    this.names = []
-    const { extension } = this.forms.more[this.name] || {}
-    this.element.replaceChildren(...(extension ? this.extension(extension) : this[this.name]()).flat().filter(Boolean))
-    this.onSize()
-  }
-
-  renamed() { this.names.forEach((write) => write()) }
-
-  // A choice that changes which fields there are.
-  redraw(key) {
-    this.draw()
-    this.element.querySelector(`[name$="-${key}"]:checked, select[name$="-${key}"]`)?.focus()
-  }
-
-  has(tag) { return this.forms.tags.has(tag) }
-
-  list() {
-    const { words, given, forms } = this, { from, as, number } = given
-    const related = from === "related"
-    const froms = ["here", "one", "many", "two", ...(this.has("related_pages:each") || related ? ["related"] : [])]
-    const shows = [["date"], ["words", "truncated"], ["picture", "assets:first"]].filter(([one, tag]) => !tag || this.has(tag) || given.show.includes(one))
-    return [
-      this.choice("from", words.from, froms.map((one) => [one, words.froms[one]]), true),
-      (from === "one" || from === "two") && this.page("page"),
-      from === "many" && this.page("pages", words.manyHint),
-      !related && [
-        this.input("number", words.number, { type: "number", min: 0, max: 500 }, words.numberHint),
-        this.ticks("paged", "", [["paged", words.atATime]])
-      ],
-      this.menu("order", words.order, ORDERS.map((one, at) => [one, words.orders[at]])),
-      (forms.snippets.length > 0 && this.has("snippet") || as === "snippet") &&
-        this.choice("as", words.as, ["list", "snippet"].map((one) => [one, words.ases[one]]), true),
-      as === "snippet" ? this.snippets() : this.ticks("show", words.show, shows.map(([one]) => [one, words.shows[one]]))
-    ]
-  }
-
-  // Who sees a frame. "Everybody except some groups" is offered only for a
-  // frame that's so already.
-  only() {
-    const { words, given, forms } = this
-    const groups = forms.lists.groups || [], grouped = /group$/.test(given.who)
-    this.began ??= given.who
-    const kinds = ["member", "not", ...(groups.length || grouped ? ["group"] : []), ...(this.began === "notgroup" ? ["notgroup"] : [])]
-    return [
-      this.choice("who", words.whoSees, kinds.map((one) => [one, words.whos[one]]), true),
-      grouped && this.groupTicks(groups),
-      this.ticks("others", words.everybodyElse, [["others", words.frame.different]]),
-      given.had && make("small", { textContent: words.frame.takesOut })
-    ]
-  }
-
-  // The site's groups, and any a tag names that aren't there now.
-  groupTicks(groups) {
-    const { words, given, forms } = this
-    const isTicked = ([id, name]) => given.groups.some((one) => one === String(id) || one === name)
-    const gone = given.groups.filter((one) => !forms.group(one)).map((one) => [one, forms.groupName(one), 0])
-    const rows = [...gone, ...groups].map(([id, name, depth = 0]) => {
-      const row = labelled(make("input", { type: "checkbox", checked: isTicked([id, name]), onchange: ({ target }) => {
-        given.groups = [...given.groups.filter((one) => one !== String(id) && one !== name), ...(target.checked ? [String(id)] : [])]
-        this.changed()
-      } }), name)
-      row.style.paddingLeft = `${depth * 1.25}em`
-      return Object.assign(row, { words: name.toLowerCase() })
-    })
-    const list = make("div", { className: "site-form-long" }, ...rows)
-    const search = groups.length > MANY && make("input", { type: "text", id: `site-form-${++ids}-search`, autocomplete: "off",
-      oninput: ({ target }) => rows.forEach((row) => { row.hidden = !row.words.includes(target.value.trim().toLowerCase()) }) })
-    return group(words.groupsLabel, [search && field(search, words.findGroup), list].filter(Boolean))
-  }
-
-  // Another extension's fields, in the order it gives them.
-  extension({ fields, listOf, labels, note }) {
-    const { words, given, name, forms } = this
-    const used = forms.more[name].used(given)
-    const shown = Object.entries(fields).filter(([key]) => used.has(key)).map(([key, { type, options, blank }]) => {
-      const { label = key, hint, options: named = {}, blank: none = "" } = labels[key] || {}
-      if (type === "number") return this.input(key, label, { type: "number", min: 1, max: 500 }, hint)
-      if (options) {
-        const all = Object.keys(options).map((one) => [one, named[one] ?? one])
-        return type === "ticks" ? this.ticks(key, label, all, hint) : this[type === "menu" ? "menu" : "choice"](key, label, all, true)
-      }
-      const all = listOf(key).map(([id, text, depth = 0]) => [String(id), `${"\u00a0".repeat(depth * 3)}${text}`])
-      const now = given[key] === "" ? "" : String(given[key])
-      if (now && !all.some(([id]) => id === now)) all.unshift([now, words.gone.replace("%{value}", now)])
-      return this.menu(key, label, [["", blank ? none : words.choose], ...all], false, hint)
-    })
-    return [...shown, note && make("small", { className: "site-form-note", textContent: note })]
-  }
-
-  text() {
-    const { words, given } = this
-    const parts = this.forms.links.pages.get(given.page)?.parts
-    return [
-      this.page("page"),
-      parts?.length ? this.menu("part", words.part, [...new Set([...parts, given.part])].map((one) => [one, one === "body" ? words.body : one]))
-        : given.page && this.input("part", words.part, { type: "text" }, words.partHint)
-    ]
-  }
-
-  detail() { return [this.choice("what", this.words.what, DETAIL_NAMES.map((one) => [one, this.words.details[one]]))] }
-  around() { return [this.menu("order", this.words.around, ORDERS.map((one, at) => [one, this.words.orders[at]]).slice(1))] }
-  snippet() { return [this.snippets()] }
-
-  snippets() {
-    const { words, given } = this
-    const names = [...new Set([...this.forms.snippets, ...(given.snippet ? [given.snippet] : [])])]
-    return this.menu("snippet", words.snippet, [["", names.length ? words.choose : words.noSnippets], ...names.map((one) => [one, one])])
-  }
-
-  // Each kind of field.
-  choice(key, label, options, redraws = false) {
-    const name = `site-form-${++ids}-${key}`
-    return group(label, options.map(([value, words]) => labelled(make("input", {
-      type: "radio", name, value, checked: this.given[key] === value,
-      onchange: () => { this.given[key] = value; if (redraws) this.redraw(key); this.changed() }
-    }), words)))
-  }
-
-  ticks(key, label, options, hint) {
-    const { given } = this, several = Array.isArray(given[key])
-    return group(label, options.map(([value, words]) => labelled(make("input", {
-      type: "checkbox", checked: several ? given[key].includes(value) : given[key],
-      onchange: ({ target }) => {
-        given[key] = several ? [...given[key].filter((one) => one !== value), ...(target.checked ? [value] : [])] : target.checked
-        this.changed()
-      }
-    }), words)).concat(hint ? [make("small", { textContent: hint })] : []))
-  }
-
-  menu(key, label, options, redraws = false, hint) {
-    const select = make("select", { id: `site-form-${++ids}-${key}`, name: `site-form-${ids}-${key}` },
-      ...options.map(([value, words]) => make("option", { value, textContent: words })))
-    select.value = this.given[key]
-    select.onchange = () => { this.given[key] = select.value; if (redraws) this.redraw(key); this.changed() }
-    return field(select, label, hint)
-  }
-
-  input(key, label, properties, hint) {
-    const box = make("input", { ...properties, id: `site-form-${++ids}-${key}`, value: this.given[key] })
-    box.oninput = () => {
-      this.given[key] = properties.type === "number" ? Math.max(0, Math.floor(Number(box.value)) || 0) : box.value.replace(/["<>]/g, "").trim()
-      this.changed()
-    }
-    return field(box, label, hint)
-  }
-
-  // One page, or several, found by title. Without a page search, by number.
-  page(key, hint) {
-    const { words, given, forms } = this, { links } = forms, several = key === "pages"
-    const chosen = make("ul", { className: "site-form-pages" }), found = make("div", { className: "site-form-found" })
-    const box = make("input", { type: "text", id: `site-form-${++ids}-${key}`, autocomplete: "off" })
-    const all = () => several ? given.pages : given.page ? [given.page] : []
-    const set = (pages) => {
-      given[key] = several ? pages : pages.at(-1) || null
-      if (this.name === "text") given.part = "body"
-      show()
-      if (this.name === "text") { this.draw(); this.element.querySelector("input")?.focus() }
-      this.changed()
-      this.onSize()
-    }
-    const show = () => chosen.replaceChildren(...all().map((id) => make("li", {}, forms.title(id), " ", make("button", {
-      type: "button", textContent: words.takeOff, ariaLabel: `${words.takeOff}: ${forms.title(id)}`, onclick: () => { set(all().filter((one) => one !== id)); box.focus() }
-    }))))
-    const choose = (id) => {
-      if (!all().includes(id)) set([...all(), id])
-      box.value = ""
-      found.replaceChildren()
-      if (box.isConnected) box.focus()
-    }
-    box.onkeydown = (event) => {
-      if (event.key !== "Enter" || event.isComposing) return
-      event.preventDefault()
-      if (!links.pagesUrl && Number(box.value) > 0) choose(Number(box.value))
-      else found.querySelector("button")?.focus()
-    }
-    if (links.pagesUrl) box.oninput = () => {
-      this.stop()
-      const query = box.value.trim()
-      if (!query) return found.replaceChildren()
-      this.timer = setTimeout(async () => {
-        const asking = this.asking = new AbortController()
-        let pages = null
-        try { pages = await links.ask(query, asking.signal) } catch { /* said below */ }
-        if (asking.signal.aborted || !box.isConnected) return
-        found.replaceChildren(...(pages?.length ? pages.slice(0, 20).map((page) => make("button", { type: "button", onclick: () => choose(page.id) },
-          make("b", { textContent: page.title }), make("small", { textContent: page.status ? `${page.path} – ${page.status}` : page.path })))
-          : [make("p", { textContent: pages ? links.words.none : links.words.failed })]))
-        this.onSize()
-      }, WAIT)
-    }
-    else Object.assign(box, { type: "number", min: 1, onchange: () => Number(box.value) > 0 && choose(Number(box.value)) })
-    show()
-    this.names.push(show)
-    const label = links.pagesUrl ? (several ? words.addPage : words.findPage) : words.pageNumber
-    return group(several ? words.pages : words.onePage, [chosen, field(box, label), found, hint && make("small", { textContent: hint })].filter(Boolean))
-  }
-}
-
 // Radiant's list of tags: each one's name, what it's for in a few words, and
 // its first example.
 function tagsIn(page) {
@@ -594,15 +390,3 @@ function tagsIn(page) {
     return { name, about: about.length > 160 ? `${about.slice(0, 157).replace(/[.,;:]?\s+\S*$/, "")}…` : about, example, words: `${name} ${all}`.toLowerCase() }
   }).filter(({ name }) => name)
 }
-
-function make(tag, properties = {}, ...children) {
-  const element = Object.assign(document.createElement(tag), properties)
-  element.append(...children)
-  return element
-}
-
-const labelled = (input, words) => make("label", { className: "site-form-choice-label" }, input, ` ${words}`)
-const field = (input, label, hint) =>
-  make("div", { className: "site-form-field" }, make("label", { htmlFor: input.id, textContent: label }), input, ...(hint ? [make("small", { textContent: hint })] : []))
-const group = (label, children) =>
-  make("fieldset", {}, ...(label ? [make("legend", { textContent: label })] : []), ...children)

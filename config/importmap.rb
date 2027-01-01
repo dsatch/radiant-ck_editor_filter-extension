@@ -9,6 +9,9 @@ pin "radiant_ck_editor_filter/radius_plugin", to: "radiant_ck_editor_filter/radi
 pin "radiant_ck_editor_filter/surroundings", to: "radiant_ck_editor_filter/surroundings.js", preload: false
 pin "radiant_ck_editor_filter/source_plugin", to: "radiant_ck_editor_filter/source_plugin.js", preload: false
 pin "radiant_ck_editor_filter/forms", to: "radiant_ck_editor_filter/forms.js", preload: false
+pin "radiant_ck_editor_filter/outline", to: "radiant_ck_editor_filter/outline.js", preload: false
+pin "radiant_ck_editor_filter/outline_form", to: "radiant_ck_editor_filter/outline_form.js", preload: false
+pin "radiant_ck_editor_filter/form_fields", to: "radiant_ck_editor_filter/form_fields.js", preload: false
 pin "radiant_ck_editor_filter/extension_forms", to: "radiant_ck_editor_filter/extension_forms.js", preload: false
 pin "radiant_ck_editor_filter/frames_plugin", to: "radiant_ck_editor_filter/frames_plugin.js", preload: false
 pin "radiant_ck_editor_filter/forms_plugin", to: "radiant_ck_editor_filter/forms_plugin.js", preload: false

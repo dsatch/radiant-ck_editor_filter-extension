@@ -50,8 +50,9 @@ const HEADINGS = [
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
-export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {}, wordCountWords = {}, forms = {} } = {}) {
+export function editorConfig({ contentsCss = "", specialCharacters = [], radiusWords = {}, filesWords = {}, pasteWords = {}, links = {}, tables = {}, wordCountWords = {}, forms = {} } = {}) {
   return {
+    contentsCss,
     radius: { words: radiusWords },
     siteFiles: { words: filesWords },
     siteLinks: links,
@@ -133,5 +134,5 @@ export async function addContentsCss(url) {
 // Starts an editor in place of the text box.
 export async function createEditor(textarea, { contentsCss, ...options } = {}) {
   addContentsCss(contentsCss)
-  return ClassicEditor.create(textarea, editorConfig(options))
+  return ClassicEditor.create(textarea, editorConfig({ contentsCss, ...options }))
 }

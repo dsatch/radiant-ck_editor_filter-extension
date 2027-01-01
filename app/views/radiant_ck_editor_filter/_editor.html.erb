@@ -68,6 +68,33 @@
       .ck.site-form [hidden] { display: none; }
       .ck.site-form summary { cursor: pointer; }
       .ck.site-form pre { margin: 0.5em 0; padding: 0.5em; font: 12px/1.5 monospace; white-space: pre-wrap; background: #f2f2f2; }
+      .ck.site-form.site-outline { width: min(46em, 92vw); }
+      .ck.site-outline ul { margin: 0 0 0.75em; padding: 0; list-style: none; }
+      .ck.site-outline ul ul { margin: 0 0 0 0.9em; padding: 0 0 0 0.9em; border-left: 2px solid #ddd; }
+      .ck.site-outline li { margin: 0; padding: 0; }
+      .ck.site-outline button { font: inherit; color: #333; cursor: pointer; }
+      .ck.site-outline .site-line { display: flex; gap: 0.75em; align-items: baseline; width: 100%; min-height: 32px; padding: 5px 7px; text-align: left; background: none; border: 1px solid transparent; border-radius: 3px; }
+      .ck.site-outline .site-line:hover { background: #f8f1e0; }
+      .ck.site-outline .site-line[aria-expanded=true] { background: #fff4d6; border-color: #d9a93f; }
+      .ck.ck.site-outline :is(b, h4) { font-weight: bold; }
+      .ck.site-outline .site-line b { flex: none; width: 5em; }
+      .ck.site-outline .site-line > span { overflow-wrap: anywhere; }
+      .ck.site-outline .site-line-go b { color: #1f55a5; }
+      .ck.site-outline .site-line-each b { color: #6b3a86; }
+      .ck.site-outline .site-line-if b, .ck.site-outline .site-line-hide b { color: #8a4b00; }
+      .ck.site-outline .site-line-show b { color: #2c6a2f; }
+      .ck.site-outline .site-line small.site-line-wrong { color: #a51d15; }
+      .ck.site-outline .site-tools { margin: 0 0 0.5em; padding: 0.6em 0.75em; background: #fffaf0; border: 1px solid #d9a93f; border-top: 0; border-radius: 0 0 3px 3px; }
+      .ck.site-outline .site-tools-row { display: flex; flex-wrap: wrap; gap: 5px; }
+      .ck.site-outline .site-tools-row button { padding: 3px 9px; background: #f6f6f6; border: 1px solid #999; border-radius: 3px; }
+      .ck.site-outline .site-tools-row button:disabled { color: #767676; border-color: #ccc; cursor: default; }
+      .ck.site-outline .site-tools-row button[aria-expanded=true] { background: #fff; border-color: #333; }
+      .ck.site-outline .site-tools h4 { margin: 0.75em 0 0.25em; font: bold 13px/1.5 sans-serif; color: #333; }
+      .ck.site-outline .site-tools > p { margin: 0.75em 0 0; color: #333; }
+      .ck.site-outline .site-preview { margin: 0 0 0.75em; }
+      .ck.site-outline .site-preview > b { display: block; margin-bottom: 0.25em; }
+      .ck.site-outline .site-preview p { margin: 0; color: #333; }
+      .ck.site-outline .site-preview iframe { display: block; box-sizing: border-box; width: 100%; height: 11em; background: #fff; border: 1px solid #bbb; border-radius: 3px; }
       .ck.radius-change { padding: 1em; }
       .ck-content .site-files-place:not(:empty) { font: 13px/1.5 sans-serif; color: #333; background: #e4eefb; border: 1px solid #9dbce4; border-radius: 3px; padding: 0 6px; }
       .ck-content .site-files-place.site-files-failed { color: #a00; background: #fdeceb; border-color: #e2a19d; }
@@ -94,7 +121,10 @@
               styles: RadiantCkEditorFilter::Settings.table_styles(Radiant.config["ck_editor.table_styles"]) } %>
 <%# The tags these write are for pages, so messages go without. %>
 <% forms = local_assigns[:absolute] ? {} : RadiantCkEditorFilter::SiteForms.for_editor(current_user) %>
-<% forms[:tagsUrl] = admin_reference_path(:tags) if forms[:words] %>
+<% if forms[:words]
+     forms[:tagsUrl] = admin_reference_path(:tags)
+     forms[:previewUrl] = admin_ck_editor_preview_path(@page&.persisted? ? { page_id: @page.id } : { parent_id: @page&.parent_id }.compact)
+   end %>
 <span class="ck_editor_control" hidden data-controller="ck-editor"
       data-ck-editor-textarea-value="<%= textarea %>" data-ck-editor-select-value="<%= select %>"
       data-ck-editor-contents-css-value="<%= Radiant.config["ck_editor.contents_css"] %>"

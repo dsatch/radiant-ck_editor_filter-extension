@@ -25,6 +25,13 @@ module RadiantCkEditorFilter
       app.config.importmap.cache_sweepers << root.join("app/javascript")
     end
 
+    # Ahead of Radiant's own, as its admin routes take what's left.
+    initializer "radiant_ck_editor_filter.routes" do |app|
+      app.routes.prepend do
+        post "admin/ck_editor/preview", to: "radiant_ck_editor_filter/previews#create", as: :admin_ck_editor_preview
+      end
+    end
+
     # The editor on the page parts, the message form and the settings page.
     ADMIN_REGIONS = [
       [:page, :edit, :part_controls, "radiant_ck_editor_filter/page_part_editor", {}],
@@ -37,6 +44,7 @@ module RadiantCkEditorFilter
       CkEditorFilter # as before, so it's among the filters
       MemberTextFilter
       RadiantCkEditorFilter::Settings.register(::Radiant::Config.definitions)
+      RadiantCkEditorFilter::SiteTags.add
       RadiantCkEditorFilter::Engine.add_admin_regions
     end
 

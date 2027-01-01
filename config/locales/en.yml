@@ -75,6 +75,9 @@ en:
         only:
           name: "Only show to some people"
           about: "Puts a frame round the paragraph you're in, or those you've selected"
+        outline:
+          name: "Put tags together"
+          about: "Build one step at a time, such as a list from another page"
         find:
           name: "Find another tag"
           about: "Search every Radius tag this site has"
@@ -175,6 +178,83 @@ en:
         count: "Tags found: %{count}"
         none: "No tag found."
         failed: "The tags couldn't be loaded. Please try again."
+      # Tags inside tags, as an outline.
+      outline:
+        edit: "Tags in order, from the outside in"
+        more: "Do more"
+        noOutline: "This can only be changed here, or as code."
+        choose: "choose one"
+        it: "it"
+        link_to: "link to %{address}"
+        gone: "%{value}, which isn't there"
+        shows: "shows %{all}"
+        card: "From the site"
+        empty: "Nothing here yet. Choose what to start with:"
+        removed: "Nothing is left. Press Undo to get it back, or Save to take it off the page."
+        nothingInside: "Nothing inside yet, so it shows nothing."
+        misplaced: "This needs %{place}, and nothing round it goes to one."
+        unknown: "Nobody has described the tag round this, so these are only the usual choices."
+        addHere: "You're inside %{place}, so you can add:"
+        addRound: "Put round this line:"
+        change: "Change"
+        condition: "Show what's inside if"
+        inside: "Add inside"
+        after: "Add after"
+        round: "Put something round it"
+        up: "Move up"
+        down: "Move down"
+        keep: "Remove, keep what's inside"
+        removeAll: "Remove it all"
+        remove: "Remove"
+        undo: "Undo"
+        unfilled: "%{label}: fill this in first."
+        wordsLabel: "Words"
+        newWords: "New words"
+        preview: "What visitors would see"
+        nothing: "Nothing shows at the moment."
+        problem: "This can't be shown: %{problem}"
+        failed: "The preview couldn't be loaded. You can still save."
+        jobs:
+          go: "Go to"
+          each: "For each"
+          if: "Only if"
+          show: "Show"
+          hide: "Hide"
+          words: "Words"
+          html: "HTML"
+          tag: "Tag"
+        groups:
+          show: "Show"
+          go: "Go to"
+          each: "For each"
+          if: "Only if"
+          hide: "Hide"
+          html: "Words and HTML"
+        places:
+          page: "a page"
+          pages: "several pages"
+        html:
+          a: "link"
+          ul: "bulleted list"
+          ol: "numbered list"
+          li: "list item"
+          p: "paragraph"
+          br: "new line"
+          hr: "line across the page"
+          div: "div"
+          span: "span"
+          img: "picture"
+          strong: "bold"
+          b: "bold"
+          em: "italic"
+          i: "italic"
+          blockquote: "quote"
+          fieldset: "box"
+          legend: "box title"
+          h1: "heading 1"
+          h2: "heading 2"
+          h3: "heading 3"
+          h4: "heading 4"
       # What cards and labels say.
       numbered: "page %{id}"
       missing: "page %{id}, which isn't there"
@@ -205,6 +285,121 @@ en:
         author: "page author"
         parent: "link to the page above"
       eitherSide: "to the pages on either side, %{order}"
+    # Radiant's own tags, for the outline. name is in its menus, and said on
+    # its line.
+    site_tags:
+      find:
+        name: "A page"
+        said: "the page: %{id}"
+        fields: { id: { label: "Which page" } }
+      parent: { name: "The page above", said: "the page above it" }
+      children_first:
+        name: "The first page below"
+        said: "the first page below it, %{order}"
+        fields: { order: { label: "Order" } }
+      children_last:
+        name: "The last page below"
+        said: "the last page below it, %{order}"
+        fields: { order: { label: "Order" } }
+      next:
+        name: "The next page"
+        said: "the next page%{by}"
+        fields: &sibling
+          by:
+            label: "In order of"
+            options: { position: "the order set in Pages", published_at: "date published", title: "title" }
+            said: { position: ", in the order set in Pages", published_at: ", by date published", title: ", by title", value: ", by %{value}" }
+      previous: { name: "The previous page", said: "the previous page%{by}", fields: *sibling }
+      page: { name: "The page being shown", said: "the page being shown" }
+      related_pages: { name: "Related pages", said: "the pages related to it" }
+      aggregate:
+        name: "Several pages"
+        said: "these pages, together: %{ids}"
+        said_with: "of these pages: %{ids}"
+        fields: { ids: { label: "Which pages" } }
+      children_each:
+        name: "Each page below"
+        said: "page below it, %{order}%{limit}"
+        fields: &listed
+          order: { label: "Order" }
+          limit: { label: "How many, or blank for all", said: ", up to %{value}" }
+      grandchildren_each:
+        name: "Each page two levels below"
+        said: "page two levels below it, %{order}%{limit}"
+        fields: *listed
+      aggregate_each:
+        name: "Each of them"
+        said: "of them, %{order}"
+        fields: { order: { label: "Order" } }
+      aggregate_children_each:
+        name: "Each page below them"
+        said: "page below them, %{order}%{limit}"
+        fields: *listed
+      related_pages_each: { name: "Each of them", said: "of them" }
+      if_children: { name: "It has pages below it", said: "it has pages below it", said_not: "it has no pages below it" }
+      if_grandchildren: { name: "It has pages two levels below", said: "it has pages two levels below it", said_not: "it has no pages two levels below it" }
+      if_content:
+        name: "It has a certain part"
+        said: "it has a part called %{part}"
+        said_not: "it has no part called %{part}"
+        fields: { part: { label: "The part's name", said: "“%{value}”", blank: "“body”" } }
+      if_date_later:
+        name: "It's dated after a day"
+        said: "it's dated after %{than}"
+        said_not: "it isn't dated after %{than}"
+        fields: { than: &day { label: "Which day", hint: "Such as 1 August 2026, or today." } }
+      if_date_earlier:
+        name: "It's dated before a day"
+        said: "it's dated before %{than}"
+        said_not: "it isn't dated before %{than}"
+        fields: { than: *day }
+      if_self: { name: "It's the page being shown", said: "it's the page being shown", said_not: "it isn't the page being shown" }
+      if_ancestor_or_self:
+        name: "It's the page being shown, or above it"
+        said: "it's the page being shown, or above it"
+        said_not: "it isn't the page being shown, or above it"
+      if_parent: { name: "There's a page above it", said: "there's a page above it", said_not: "there's no page above it" }
+      if_id:
+        name: "It's one of certain pages"
+        said: "it's %{in}"
+        said_not: "it isn't %{in}"
+        fields: { in: { label: "Which pages" } }
+      if_path:
+        name: "Its address matches"
+        said: "its address matches %{matches}"
+        said_not: "its address doesn't match %{matches}"
+        fields: { matches: { label: "What the address matches", hint: "A pattern: ^/news/ is every address that starts with /news/." } }
+      if_first: { name: "It's the first", said: "it's the first", said_not: "it isn't the first" }
+      if_last: { name: "It's the last", said: "it's the last", said_not: "it isn't the last" }
+      hide: { name: "Hide it", said: "what's inside, which visitors never see" }
+      link:
+        name: "A link to it"
+        said: "a link to it%{words}"
+        said_round: "a link to it, round what's inside"
+        fields: { words: { label: "The link's words, or blank for its title", said: ", saying “%{value}”" } }
+      title: { name: "Its title", said: "its title" }
+      breadcrumb: { name: "Its short title", said: "its short title (breadcrumb)" }
+      date:
+        name: "Its date"
+        said: "its date, as %{format}"
+        fields:
+          format:
+            label: "Written as"
+            options: { "%-d %B %Y": "1 August 2026", "%B %Y": "August 2026", "%Y": "2026", "%d/%m/%Y": "01/08/2026" }
+            blank: "Saturday, August 01, 2026"
+      truncated:
+        name: "How it starts"
+        said: "the first %{words} words of what's inside"
+        said_with: "the first %{words} words of its %{part}"
+        fields: { words: { label: "How many words", blank: "few" }, part: &part { label: "Which part, or blank for the main text", blank: "main text" } }
+      content: { name: "All of a part", said: "all of its %{part}", fields: { part: *part } }
+      author: { name: "Its author", said: "its author" }
+      path: { name: "Its address", said: "its address" }
+      url: { name: "Its full address", said: "its address" }
+      snippet:
+        name: "A snippet"
+        said: "the snippet %{name}"
+        fields: { name: { label: "Which snippet" } }
     about:
       contents_css: "The stylesheet the editor's text is shown with, such as the site's own; blank for none"
       special_characters: "Extra special characters for the editor, separated by spaces, such as ā Ā ē Ē ✓"
