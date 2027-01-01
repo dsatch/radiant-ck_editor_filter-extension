@@ -54,6 +54,12 @@ everything up to its closing tag opens. A selection that runs from one
 paragraph into another opens both paragraphs whole. Save with the box empty to
 delete what was selected.
 
+A tag's code opens with the `<div>`, `<p>` or other container round it, if there's
+nothing else in that, so both can be changed together, such as to give the div a
+class. If there's more in the container, **Show what's round it** brings in the next
+one out, with everything in it. Press it again for the one round that. A list or
+table comes in whole.
+
 An opening or closing tag can't be dragged on its own, as that would leave its
 partner behind. To move a pair, select all of it, then cut and paste.
 
@@ -94,8 +100,8 @@ can show from the rest of the site:
 
 Each has a short form, which says what visitors will see and shows the code it
 writes. In the text it's a card with a **Change** button, or a label within a
-sentence, which you double-click. **Edit code** opens the Radius tags. If you
-change them to something the form can't show, they stay in the text as code.
+sentence, which you double-click. **Edit code** opens the Radius tags, with the
+container they're in. If you change them to something the form can't show, they stay in the text as code.
 
 Only ordinary Radius tags are saved. Tags already in a text are shown as cards
 and labels too, where a form would write exactly the same code.
@@ -227,6 +233,15 @@ The toolbar's first box has **Paragraph**, **Heading 1** to **Heading 4** and
 layouts show the page's title as its `h1`, so headings in the text usually start at
 Heading 2. **Div** puts the paragraph's words in a `<div>` instead. Divs already in a
 page are kept, whatever is in them.
+
+With a card or a box of code selected, **Div** puts a `<div>` round it, and choosing
+it again, or **Paragraph**, takes off one that has nothing else in it. To give the
+div a class, open the card's code.
+
+## Source
+
+The **Source** button shows the whole text as HTML. It opens at the line you were on,
+which is coloured for a moment, and goes back to the same place.
 
 ## Pasting
 

@@ -44,6 +44,7 @@ en:
       cancel: "Cancel"
       changeCard: "Double-click to change this"
       changeButton: "Change"
+      round: "Show what's round it"
       notATag: "Type one Radius tag, such as <r:title />."
     site_forms:
       button: "Add from the site"

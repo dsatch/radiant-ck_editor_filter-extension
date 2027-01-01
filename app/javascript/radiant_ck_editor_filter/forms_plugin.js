@@ -192,7 +192,7 @@ export class SiteForms extends Plugin {
       if (missing) return
       wrong.textContent = ""
       said.replaceChildren(make("b", { textContent: words.onPage }), ` ${this.say(name, given)}`)
-      wrote.textContent = write()
+      wrote.textContent = element && !gone() ? radius.whole(element, write()) : write()
     }
     this.renamed = () => { fields.renamed(); told() }
     told()
@@ -348,15 +348,13 @@ export class SiteForms extends Plugin {
   asCode(code, element, range, inline) {
     const { editor, radius } = this
     editor.plugins.get("Dialog").hide()
+    if (element) return void (element.root.rootName && radius.open(element, code))
     radius.ask({
-      title: radius.words.code, value: code, rows: 14, save: element ? radius.words.save : radius.words.insertButton,
+      title: radius.words.code, value: code, rows: 14, save: radius.words.insertButton,
       done: (text) => editor.model.change((writer) => {
-        if (element ? !element.root.rootName : range.root.rootName === "$graveyard") return
-        if (element && text === code) return
-        if (element && !text) return radius.removeWhole(element)
-        writer.setSelection(...(element ? [element, "on"] : [range]))
-        if (element) radius.put(text)
-        else if (text) radius.add(text, { inline: inline && !isBlock(text) })
+        if (!text || range.root.rootName === "$graveyard") return
+        writer.setSelection(range)
+        radius.add(text, { inline: inline && !isBlock(text) })
       })
     })
   }

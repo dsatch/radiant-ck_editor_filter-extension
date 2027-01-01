@@ -15,7 +15,9 @@
 // can use, and has a button for the words alone, which was all CKEditor 4's
 // set-up pasted (paste_plugin.js). Tables' columns can be dragged to a width,
 // and a table can have a caption and one of the site's classes
-// (tables_plugin.js). Headings are 1 to 4, and there's Div beside them. Lists start as they're typed, and the words are counted
+// (tables_plugin.js). Headings are 1 to 4, and there's Div beside them, which also goes
+// round a card. The Source view opens where the cursor was
+// (source_plugin.js). Lists start as they're typed, and the words are counted
 // (extras_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
@@ -34,6 +36,7 @@ import { RadiusTags } from "radiant_ck_editor_filter/radius_plugin"
 import { SiteForms } from "radiant_ck_editor_filter/forms_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { SiteTables } from "radiant_ck_editor_filter/tables_plugin"
+import { SourcePlace } from "radiant_ck_editor_filter/source_plugin"
 import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
 import { SiteDivs, SiteLists, SiteWordCount } from "radiant_ck_editor_filter/extras_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
@@ -63,7 +66,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
       GeneralHtmlSupport, HtmlComment, PlainTableOutput, RadiusTags, SiteFiles, SiteLinks, SitePaste, SiteTables,
-      SiteLists, SiteWordCount, SiteForms,
+      SiteLists, SiteWordCount, SiteForms, SourcePlace,
       ...(specialCharacters.length ? [siteCharacters(specialCharacters)] : [])
     ],
     toolbar: {

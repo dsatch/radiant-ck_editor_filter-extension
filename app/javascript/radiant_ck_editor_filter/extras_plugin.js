@@ -6,7 +6,9 @@ import { Plugin, HeadingEditing, List, Delete, WordCount, blockAutoformatEditing
 // name for one with only words in it. It isn't one of the editor's heading
 // options, as they'd read every div as this kind, and lose those round
 // paragraphs, lists and the like. It has to come before Heading in the editor's
-// plugins, as that makes the box's list as it starts.
+// plugins, as that makes the box's list as it starts. With a card or box of code
+// selected, it puts a div round that, or takes off one it has to itself, which
+// Paragraph does too.
 const DIV = "htmlDivParagraph"
 
 export class SiteDivs extends Plugin {
@@ -16,6 +18,55 @@ export class SiteDivs extends Plugin {
     const { config, commands } = this.editor
     commands.get("heading").modelElements.push(DIV)
     config.set("heading.options", [...config.get("heading.options"), { model: DIV, title: "Div", class: "ck-heading_paragraph" }])
+    for (const name of ["heading", "paragraph"]) this.cards(commands.get(name), name)
+    this.editor.ui.once("ready", () => this.choices())
+  }
+
+  // The box of code or card that's selected, unless it's a list's item.
+  get card() {
+    const element = this.editor.model.document.selection.getSelectedElement()
+    return element?.is("element", "radiusBox") && !element.hasAttribute("listItemId") ? element : null
+  }
+
+  // The div a card has to itself.
+  holder({ parent }) {
+    return parent.is("element", "htmlDiv") && parent.childCount === 1 && !parent.hasAttribute("listItemId") ? parent : null
+  }
+
+  cards(command, name) {
+    const { model } = this.editor
+    const refresh = command.refresh.bind(command)
+    command.refresh = () => {
+      refresh()
+      const { card } = this
+      if (!card) return
+      const held = Boolean(this.holder(card))
+      command.isEnabled = held || (name === "heading" && model.schema.checkChild(card.parent, "htmlDiv"))
+      command.value = name === "heading" && held && DIV
+    }
+    command.on("execute", (event, [{ value } = {}]) => {
+      const { card } = this
+      if (!card) return
+      event.stop()
+      if (name === "heading" && value !== DIV) return
+      const held = this.holder(card)
+      model.change((writer) => {
+        if (held) writer.unwrap(held)
+        else if (name === "heading") writer.wrap(writer.createRangeOn(card), "htmlDiv")
+        writer.setSelection(card, "on")
+      })
+    }, { priority: "high" })
+  }
+
+  // The headings can't be chosen for a card.
+  choices() {
+    const box = [...this.editor.ui.view.toolbar.items].find(({ element }) => element?.classList.contains("ck-heading-dropdown"))
+    box?.on("change:isOpen", () => {
+      for (const item of box.listView?.items || []) {
+        const button = item.children?.first
+        if (/^Heading/.test(button?.label)) button.isEnabled = !this.card
+      }
+    })
   }
 }
 

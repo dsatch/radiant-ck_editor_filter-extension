@@ -9,6 +9,7 @@ import {
   Plugin, Command, Dialog, View, ButtonView, IconCode, ModelLiveRange, toWidget, viewToModelPositionOutsideModelElement, viewToPlainText
 } from "ckeditor5"
 import { markForEditor, restoreRadiusTags, changes, boxed, pairOf } from "radiant_ck_editor_filter/radius"
+import { surroundings, codeRound } from "radiant_ck_editor_filter/surroundings"
 
 export const OURS = "application/x-radiant-ckeditor"
 const COPIED = "radiant-ckeditor-copied" // the last copy from an editor, in this browser
@@ -329,8 +330,9 @@ export class RadiusTags extends Plugin {
   }
 
   code({ after = false } = {}) {
-    const { editor, words } = this
+    const { editor, words, selected } = this
     const { model } = editor
+    if (selected && !after && !this.partner(selected)) return this.open(selected)
     if (after) model.change((writer) => writer.setSelection(model.document.selection.getLastPosition()))
     const given = this.selectedCode
     // The selection moves while the box is open, so its place is kept.
@@ -447,36 +449,84 @@ export class RadiusTags extends Plugin {
     return content.childCount === 1 && first.is("element", "paragraph") && first
   }
 
-  // Asks for a tag's or box's code, and puts it back in the same place. One
-  // a form made opens the form.
+  // Opens a tag or box to be changed: in its form, if one made it, or as code.
   change(element) {
-    if (this.forms?.open(element)) return
-    const { editor, words } = this
-    const isTag = element.is("element", "radiusTag")
+    if (!this.forms?.open(element)) this.open(element)
+  }
+
+  codeOf(element) {
+    return element.getAttribute(element.is("element", "radiusTag") ? "tag" : "html")
+  }
+
+  // A tag's or box's code, or other code for it, in the container it has to
+  // itself.
+  whole(element, code = this.codeOf(element)) {
+    const { model } = this.editor
+    const own = surroundings(model, element).findLast((level) => level.own)
+    return own ? codeRound(this.editor, own.range, model.createRangeOn(element), code).html : code
+  }
+
+  // Asks for a tag's or box's code, with the container it has to itself, and
+  // puts it back in the same place. A button brings in what's round that. code
+  // is given when a form has changed it.
+  open(element, code) {
+    const { editor, words } = this, { model } = editor
+    const isTag = element.is("element", "radiusTag"), one = model.createRangeOn(element)
+    const levels = surroundings(model, element).map(({ range, own }) => ({ own, range: ModelLiveRange.fromRange(range) }))
+    let level = levels.findLastIndex(({ own }) => own)
+    const written = (text) => level < 0 ? text : codeRound(editor, levels[level].range, one, text).html
+    const single = (text) => /^(<\/?r:[^<>]*>|<!--[^]*<\/?r:[^>]*>[^]*-->)$/.test(text)
+    const wider = (text) => {
+      const inner = level < 0 ? one : levels[level].range
+      level++
+      const { html, at } = codeRound(editor, levels[level].range, inner, text)
+      return { value: html, from: at, to: at + text.length, more: level + 1 < levels.length }
+    }
     this.ask({
-      title: isTag ? words.tag : words.code, value: element.getAttribute(isTag ? "tag" : "html"), rows: isTag ? 3 : 14, save: words.save,
+      title: isTag && level < 0 && !code ? words.tag : words.code, value: written(code ?? this.codeOf(element)),
+      rows: isTag && level < 0 && !code ? 3 : 14, save: words.save, wider: level + 1 < levels.length && wider,
       done: (text) => {
         // Gone, if it was deleted or undone while this was open.
-        if (!element.root.rootName) return
-        editor.model.change((writer) => {
-          if (isTag) return writer.setAttribute("tag", text, element)
+        if (!element.root.rootName || element.root.rootName === "$graveyard" || text === written(this.codeOf(element)).trim()) return
+        model.change((writer) => {
+          if (level >= 0) {
+            const range = levels[level].range.toRange(), content = text && this.read(text)
+            writer.remove(range)
+            return content && this.putAt(writer, content, range.start)
+          }
+          if (!text) return this.removeWhole(element)
+          if (isTag && single(text)) return writer.setAttribute("tag", text, element)
           writer.setSelection(element, "on")
-          editor.model.insertContent(editor.data.toModel(this.toView(this.mark(text)), "$root"))
+          this.put(text)
         })
       },
-      problem: (text) => isTag && !/^(<\/?r:[^<>]*>|<!--[^]*<\/?r:[^>]*>[^]*-->)$/.test(text) && words.notATag
+      // Half of a pair stays one tag.
+      problem: (text) => isTag && level < 0 && !code && !(this.partner(element) ? single(text) : /<\/?r:[^<>]*>/.test(text)) && words.notATag,
+      closed: () => levels.forEach(({ range }) => range.detach())
     })
   }
 
   // A box to write code in. problem says what's wrong with it, if anything.
-  ask({ title, label = title, value, rows, save, done, problem, closed }) {
+  // wider gives the code with what's round it, as the button for that asks.
+  ask({ title, label = title, value, rows, save, done, problem, closed, wider }) {
     const field = document.createElement("textarea")
     Object.assign(field, { value, rows, spellcheck: false })
     field.setAttribute("aria-label", label)
     const wrong = document.createElement("p")
     wrong.setAttribute("role", "alert")
+    const round = document.createElement("button")
+    Object.assign(round, { type: "button", className: "radius-round", textContent: this.words.round, hidden: !wider })
+    round.addEventListener("click", () => {
+      const { value, from, to, more } = wider(field.value.trim())
+      Object.assign(field, { value, rows: 14 })
+      wrong.textContent = ""
+      round.hidden = !more
+      field.focus()
+      field.setSelectionRange(from, to)
+      this.editor.plugins.get("Dialog").view?.updatePosition()
+    })
     const content = new View(this.editor.locale)
-    content.setTemplate({ tag: "div", attributes: { class: ["ck", "radius-change"] }, children: [field, wrong] })
+    content.setTemplate({ tag: "div", attributes: { class: ["ck", "radius-change"] }, children: [field, round, wrong] })
     content.focus = () => field.focus()
     const finish = () => {
       const text = field.value.trim()
