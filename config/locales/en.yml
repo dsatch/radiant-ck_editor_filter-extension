@@ -15,8 +15,15 @@ en:
       numbered: "Page %{id}"
       missing: "Page %{id}, which isn't there"
     paste:
-      button: "Paste the words only"
-      next: "Now paste, with Ctrl+V, or ⌘V on a Mac. Only the words will go in."
+      button: "Paste"
+      formatted:
+        name: "Paste with formatting"
+        about: "Keeps headings, bold, lists, links and tables. Use for Word."
+        next: "The browser didn't share what you copied. Paste it with Ctrl+V, or ⌘V on a Mac."
+      words:
+        name: "Paste without formatting"
+        about: "Just the words, in paragraphs. Use for PDFs."
+        next: "The browser didn't share what you copied. Paste it with Ctrl+V, or ⌘V on a Mac, and only the words will go in."
     word_count:
       one: "1 word"
       other: "%{count} words"

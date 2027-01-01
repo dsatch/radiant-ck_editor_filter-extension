@@ -1,23 +1,20 @@
 // Pasting: from Word, Google Docs, a web page or a PDF, with the formatting
-// a page can use (paste.js says which), and a button for the words alone.
+// a page can use (paste.js says which), or the words alone, and a menu of the two.
 // Radius tags among the words become labels.
-import { Plugin, PasteFromOffice, ClipboardPipeline, ButtonView, plainTextToHtml, priorities } from "ckeditor5"
+import { Plugin, PasteFromOffice, ClipboardPipeline, View, ButtonView, ListView, ListItemView, createDropdown, plainTextToHtml, priorities } from "ckeditor5"
 import { labelWrittenTags } from "radiant_ck_editor_filter/radius"
 import { RadiusTags, OURS } from "radiant_ck_editor_filter/radius_plugin"
 import { joinLines, tidyPasted } from "radiant_ck_editor_filter/paste"
-
-// A clipboard with a T.
-const ICON = `<svg viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path d="M7 1.5h6A1.5 1.5 0 0 1 14.5 3H16a1.5 1.5 0 0 1 1.5 1.5v12.5a1.5 1.5 0 0 1-1.5 1.5H4A1.5 1.5 0 0 1 2.5 17V4.500A1.500 1.500 0 0 1 4 3h1.500A1.500 1.500 0 0 1 7 1.500ZM5.500 4.500H4V17h12V4.500h-1.500A1.500 1.500 0 0 1 13 6H7a1.500 1.500 0 0 1-1.500-1.500ZM7 3v1.500h6V3H7Zm-.5 5h7v2h-1.250v-.750h-1.500v4.500h1V15h-3.500v-1.250h1v-4.500h-1.500V10H6.500V8Z"/></svg>`
 
 export class SitePaste extends Plugin {
   static get requires() { return [PasteFromOffice, ClipboardPipeline, RadiusTags] }
 
   init() {
     this.words = this.editor.config.get("sitePaste.words") || {}
-    this.set("wordsOnly", false)
+    this.wordsOnly = false // for the next paste
     this.radius = this.editor.plugins.get(RadiusTags)
     this.taking()
-    this.button()
+    this.menu()
   }
 
   taking() {
@@ -25,7 +22,8 @@ export class SitePaste extends Plugin {
     // Ctrl or Cmd, Shift and V pastes words alone. Not every browser leaves
     // the formatting out itself.
     let shift = false
-    this.listenTo(document, "keydown", (_event, { shiftKey }) => { shift = shiftKey })
+    this.listenTo(document, "keydown", (_event, { shiftKey, ctrlKey, metaKey }) => { shift = shiftKey && (ctrlKey || metaKey) })
+    this.listenTo(document, "keyup", () => { shift = false })
 
     this.listenTo(document, "clipboardInput", (_event, data) => {
       const { dataTransfer, method } = data
@@ -33,7 +31,7 @@ export class SitePaste extends Plugin {
       this.dressed = null
       if (!words || dataTransfer.getData(OURS)) return
       const plain = method === "paste" && (this.wordsOnly || shift)
-      if (method === "paste") this.wordsOnly = false
+      if (method === "paste") this.wordsOnly = shift = false
       if (!plain && dataTransfer.getData("text/html")) this.dressed = dataTransfer
       else data.content = this.radius.toView(this.fromWords(words))
     }, { priority: "high" })
@@ -60,43 +58,68 @@ export class SitePaste extends Plugin {
     return labelWrittenTags(plainTextToHtml(joinLines(words)))
   }
 
-  // Pastes at once if the browser lets it. If not, the next paste is of the
-  // words alone.
-  button() {
+  // The Paste menu: with formatting, or the words alone.
+  menu() {
     const { editor, words } = this
-    editor.ui.componentFactory.add("pasteWords", (locale) => {
-      const button = new ButtonView(locale)
-      button.set({ label: words.button, icon: ICON, tooltip: true, isToggleable: true })
-      button.bind("isOn").to(this, "wordsOnly")
-      button.on("execute", async () => {
-        if (this.wordsOnly) return void (this.wordsOnly = false)
-        let text = null
-        try { text = await navigator.clipboard.readText() } catch { /* not allowed */ }
-        if (editor.state === "destroyed") return
-        if (text) this.insert(text)
-        else {
-          this.wordsOnly = true
-          alert(words.next)
-        }
-        editor.editing.view.focus()
-      })
-      return button
+    editor.ui.componentFactory.add("sitePaste", (locale) => {
+      const dropdown = createDropdown(locale)
+      dropdown.buttonView.set({ label: words.button, withText: true, class: "site-paste-button" })
+      dropdown.bind("isEnabled").to(editor.commands.get("insertText"), "isEnabled")
+      dropdown.once("change:isOpen", () => {
+        const list = new ListView(locale)
+        list.ariaLabel = words.button
+        list.items.addMany([this.row("formatted", "Ctrl+V"), this.row("words", "Ctrl+Shift+V")])
+        dropdown.panelView.children.add(list)
+        list.delegate("execute").to(dropdown)
+        dropdown.on("change:isOpen", (_event, _name, open) => open && list.focus())
+        list.focus()
+      }, { priority: "highest" })
+      return dropdown
     })
   }
 
-  insert(text) {
-    const { model, data } = this.editor
-    const { focus } = model.document.selection
-    model.change((writer) => {
-      if (focus.parent.is("element", "codeBlock")) {
-        const code = writer.createDocumentFragment()
-        text.split(/\r\n?|\n/).forEach((line, at) => {
-          if (at) writer.appendElement("softBreak", code)
-          writer.appendText(line, code)
-        })
-        return void model.insertContent(code)
+  row(way, keystroke) {
+    const { locale } = this.editor, words = this.words[way]
+    const item = new ListItemView(locale), button = new ButtonView(locale), about = new View(locale)
+    button.set({ label: words.name, withText: true, keystroke, withKeystroke: true, class: "site-paste-choice" })
+    about.setTemplate({ tag: "span", attributes: { class: ["site-form-about"] }, children: [{ text: words.about }] })
+    button.children.add(about)
+    button.delegate("execute").to(item)
+    button.on("execute", () => this.paste(way))
+    item.children.add(button)
+    return item
+  }
+
+  // Pastes at once if the browser lets it. If not, the person is asked to,
+  // and that paste is done the way they chose.
+  async paste(way) {
+    const { editor } = this, { view } = editor.editing
+    this.wordsOnly = false
+    const copied = await this.clipboard(way === "words")
+    if (editor.state === "destroyed") return
+    view.focus()
+    this.wordsOnly = way === "words"
+    if (!copied) return void alert(this.words[way].next)
+    // As if it had been pasted with the keyboard.
+    view.getDomRoot().dispatchEvent(new ClipboardEvent("paste", { clipboardData: copied, bubbles: true, cancelable: true }))
+  }
+
+  // What's been copied, or null if the browser won't say or there are no words.
+  async clipboard(wordsOnly) {
+    const copied = new DataTransfer()
+    try {
+      if (wordsOnly) copied.setData("text/plain", await navigator.clipboard.readText())
+      else {
+        // Browsers clean the HTML, and with it Word's lists, unless asked not to.
+        for (const item of await navigator.clipboard.read({ unsanitized: ["text/html"] })) {
+          for (const type of ["text/plain", "text/html"]) {
+            if (item.types.includes(type)) copied.setData(type, await (await item.getType(type)).text())
+          }
+        }
+        const ours = this.radius.copied(copied.getData("text/plain"))
+        if (ours) copied.setData(OURS, ours)
       }
-      model.insertContent(data.toModel(this.radius.toView(this.fromWords(text)), "$clipboardHolder"))
-    })
+    } catch { return null }
+    return copied.getData("text/plain") || copied.getData("text/html") ? copied : null
   }
 }

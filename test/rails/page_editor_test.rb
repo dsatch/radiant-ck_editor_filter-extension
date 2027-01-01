@@ -98,8 +98,8 @@ module RadiantCkEditorFilter
     test "the control carries the words for pasting" do
       get "/admin/pages/#{@page.id}/edit"
       words = JSON.parse(editor_controls.first["paste-words"])
-      assert_equal %w[button next], words.keys.sort
-      assert_equal "Paste the words only", words["button"]
+      assert_equal "Paste", words["button"]
+      assert_equal [%w[about name next]] * 2, words.values_at("formatted", "words").map { _1.keys.sort }
     end
 
     test "the control carries the words for the word count" do

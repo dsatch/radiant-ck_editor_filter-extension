@@ -9,6 +9,8 @@ import {
 import { markForEditor, restoreRadiusTags, changes, boxed, pairOf } from "radiant_ck_editor_filter/radius"
 
 export const OURS = "application/x-radiant-ckeditor"
+const COPIED = "radiant-ckeditor-copied" // the last copy from an editor, in this browser
+const sameWords = (one, other) => one.replace(/\s+/g, " ").trim() === other.replace(/\s+/g, " ").trim()
 const escaped = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;")
 const BLOCK = /<(?:address|article|aside|blockquote|caption|dd|div|dl|dt|fieldset|figure|footer|form|h[1-6]|header|hr|li|main|nav|ol|p|pre|section|table|tbody|td|tfoot|th|thead|tr|ul)\b/i
 const ELEMENTS = [
@@ -168,13 +170,24 @@ export class RadiusTags extends Plugin {
       dataTransfer.setData(OURS, html)
       const words = html.replace(/<radius-(?:tag|box)[^>]* data-(?:tag|html)="([^"]*)"[^>]*><\/radius-(?:tag|box)>/g,
         (_element, text) => `<span>${escaped(decodeURIComponent(text))}</span>`)
-      dataTransfer.setData("text/plain", viewToPlainText(this.editor.data.htmlProcessor.domConverter, this.toView(words)))
+      const plain = viewToPlainText(this.editor.data.htmlProcessor.domConverter, this.toView(words))
+      dataTransfer.setData("text/plain", plain)
+      try { localStorage.setItem(COPIED, JSON.stringify({ html, text: plain })) } catch { /* no room, or not allowed */ }
     }, { priority: "lowest" })
 
     this.listenTo(document, "clipboardInput", (_event, data) => {
       const ours = data.dataTransfer.getData(OURS)
       if (ours) data.content = this.toView(ours)
     }, { priority: "high" })
+  }
+
+  // The editor's own copy of some words, which a button can't get from the
+  // clipboard. Undefined if they were copied elsewhere since.
+  copied(text) {
+    try {
+      const last = JSON.parse(localStorage.getItem(COPIED))
+      if (text.trim() && last && sameWords(text, last.text)) return last.html
+    } catch { /* not allowed */ }
   }
 
   editing() {

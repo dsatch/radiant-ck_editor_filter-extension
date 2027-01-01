@@ -63,7 +63,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       items: [
         "heading", "|", "undo", "redo", "|", "bold", "italic", "strikethrough", "subscript", "superscript", "|",
         "alignment", "|", "numberedList", "bulletedList", "outdent", "indent", "blockQuote", "|",
-        ...(forms.words ? ["siteForms"] : []), ...(forms.limited ? [] : ["siteCode"]), "pasteWords", "removeFormat", "|", "findAndReplace", "|",
+        ...(forms.words ? ["siteForms"] : []), ...(forms.limited ? [] : ["siteCode"]), "sitePaste", "removeFormat", "|", "findAndReplace", "|",
         ...(filesStore() ? ["siteFiles"] : []), "insertImage", "insertTable", "horizontalLine", "specialCharacters", "|",
         "link", "bookmark", "|", "fontColor", "fontBackgroundColor", "|", "sourceEditing", "fullscreen"
       ],

@@ -159,9 +159,14 @@ list, an address or a poem keeps its lines. PDFs differ, so check the text: two
 paragraphs can run together where the first one's last line is full, and a PDF's
 tables and columns can come out of order.
 
-The clipboard button, "Paste the words only", leaves out all formatting. So
-does Ctrl+Shift+V, or ⌘⇧V on a Mac. The browser may ask first whether the
-clipboard can be read, or the button may ask you to paste.
+The toolbar's **Paste** menu has both ways to paste:
+
+- **Paste with formatting**, as above: the same as Ctrl+V, or ⌘V on a Mac.
+- **Paste without formatting**: just the words, in paragraphs, with a PDF's lines
+  joined. The same as Ctrl+Shift+V, or ⌘⇧V on a Mac.
+
+The browser may ask first whether the clipboard can be read. If it can't, the
+editor asks you to paste with the keyboard, and does it the way you chose.
 
 ## Tables
 
@@ -219,13 +224,14 @@ alignment with the `image-align-left`, `-center` and `-right` classes. Tables ar
 without CKEditor 5's `<figure>` or its own classes.
 
 The asset bucket button is now the Assets button (see above). Pasting kept
-only the words, which is now a button (see Pasting).
+only the words, which is now in the Paste menu (see Pasting).
 
 Not kept: the page preview button (Radiant 1's
 page preview extension), the Styles menu (CKEditor 4's sample styles), and
-the spell-check-as-you-type and paste-from-Word buttons. The browser checks
-the spelling instead, in the languages it's set to. "Paste code" is
-now Insert code, which also opens code that's already there.
+the spell-check-as-you-type button, as the browser
+checks the spelling instead, in the languages it's set to. "Paste from Word" is
+now Paste with formatting, and "Paste code" is now Insert code, which also opens
+code that's already there.
 
 ## Tests
 
