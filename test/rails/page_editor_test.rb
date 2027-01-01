@@ -174,6 +174,13 @@ module RadiantCkEditorFilter
       assert_match %r{/controllers/ck_editor_controller(-\w+)?\.js\z}, importmap.fetch("controllers/ck_editor_controller")
     end
 
+    test "Div is added before the box lists its choices, and isn't a heading option, which would lose other divs" do
+      editor = File.read(Engine.root.join("app/javascript/radiant_ck_editor_filter/editor.js"))
+      plugins = editor[/plugins: \[(.*?)\]/m, 1].scan(/\w+/)
+      assert_operator plugins.index("SiteDivs"), :<, plugins.index("Heading")
+      assert_no_match(/view: "div"/, editor)
+    end
+
     test "the editor's script isn't preloaded: the controller loads it when an editor starts" do
       get "/admin/pages"
       assert_response :success

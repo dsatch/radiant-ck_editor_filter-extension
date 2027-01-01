@@ -15,7 +15,7 @@
 // can use, and has a button for the words alone, which was all CKEditor 4's
 // set-up pasted (paste_plugin.js). Tables' columns can be dragged to a width,
 // and a table can have a caption and one of the site's classes
-// (tables_plugin.js). Lists start as they're typed, and the words are counted
+// (tables_plugin.js). Headings are 1 to 4, and there's Div beside them. Lists start as they're typed, and the words are counted
 // (extras_plugin.js).
 //
 // Not kept: the preview button (Radiant 1's page preview extension), Styles
@@ -35,8 +35,15 @@ import { SiteForms } from "radiant_ck_editor_filter/forms_plugin"
 import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { SiteTables } from "radiant_ck_editor_filter/tables_plugin"
 import { SitePaste } from "radiant_ck_editor_filter/paste_plugin"
-import { SiteLists, SiteWordCount } from "radiant_ck_editor_filter/extras_plugin"
+import { SiteDivs, SiteLists, SiteWordCount } from "radiant_ck_editor_filter/extras_plugin"
 import { SiteFiles, filesStore } from "radiant_ck_editor_filter/files_plugin"
+
+// Each heading's name is its tag's: CKEditor's own "Heading 1" is an h2.
+// extras_plugin.js adds Div.
+const HEADINGS = [
+  { model: "paragraph", title: "Paragraph", class: "ck-heading_paragraph" },
+  ...[1, 2, 3, 4].map((n) => ({ model: `heading${n}`, view: `h${n}`, title: `Heading ${n}`, class: `ck-heading_heading${n}` }))
+]
 
 const ALIGNED = ["imageBlock", "imageInline"]
 
@@ -51,7 +58,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
     sitePaste: { words: pasteWords },
     licenseKey: "GPL",
     plugins: [
-      Essentials, Paragraph, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
+      Essentials, Paragraph, SiteDivs, Heading, Bold, Italic, Strikethrough, Subscript, Superscript, Alignment, List, Indent,
       BlockQuote, CodeBlock, RemoveFormat, FindAndReplace, Image, ImageBlock, ImageInline, ImageInsertViaUrl,
       ImageStyle, ImageToolbar, ImageCaption, Table, TableToolbar, HorizontalLine, SpecialCharacters,
       SpecialCharactersEssentials, Link, LinkImage, Bookmark, FontColor, FontBackgroundColor, SourceEditing, Fullscreen,
@@ -69,6 +76,7 @@ export function editorConfig({ specialCharacters = [], radiusWords = {}, filesWo
       ],
       shouldNotGroupWhenFull: true
     },
+    heading: { options: HEADINGS },
     image: {
       styles: {
         options: [

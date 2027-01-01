@@ -220,14 +220,21 @@ Type `*` or `-` and a space at the start of a line to begin a bulleted list, or
 straight away. The number of words is shown below the editor. Radius tags aren't
 counted, nor are the words they put in the page.
 
+## Headings and divs
+
+The toolbar's first box has **Paragraph**, **Heading 1** to **Heading 4** and
+**Div**. Each heading is the tag of its number, so Heading 4 is an `h4`. Most
+layouts show the page's title as its `h1`, so headings in the text usually start at
+Heading 2. **Div** puts the paragraph's words in a `<div>` instead. Divs already in a
+page are kept, whatever is in them.
+
 ## Pasting
 
 Pasting from Word, Google Docs or a web page keeps headings, bold, italics,
 crossed-out words, subscripts, superscripts, lists, links, tables and quotes.
 Fonts, colours, sizes, underlining, alignment and pictures are left out: add
 pictures from Assets. The page's title is its first heading, so a document's
-"Heading 1" becomes the editor's Heading 1, which is an `h2`, and the rest
-follow.
+"Heading 1" becomes Heading 2 (an `h2`), and the rest follow.
 
 A link to a page on the site is saved without the site's address, as
 `/adverts/`, so it still works if the site moves to another one. That's so in the
