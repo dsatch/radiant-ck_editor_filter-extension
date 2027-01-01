@@ -2,6 +2,7 @@
     (ck_editor_controller.js). textarea and select: their ids.
     absolute: whether links to pages need the site's address, as in emails. %>
 <% links = { words: t("radiant_ck_editor_filter.links"), absolute: local_assigns.fetch(:absolute, false),
+             hosts: %w[site.host dev.host].filter_map { Radiant.config[_1].presence },
              pagesUrl: (admin_find_page_path(format: :json) if respond_to?(:admin_find_page_path)) } %>
 <% content_for :page_css do %>
   <% unless @ck_editor_styles_added %>

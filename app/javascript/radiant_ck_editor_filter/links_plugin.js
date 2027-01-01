@@ -13,6 +13,7 @@
 // CKEditor is updated.
 import { Plugin, LinkUI, LabeledFieldView, createLabeledInputText, ButtonView, View, IconDocument } from "ckeditor5"
 import { attributeTokens, writtenTags } from "radiant_ck_editor_filter/radius"
+import { withoutHost } from "radiant_ck_editor_filter/paste"
 
 const PAGE = /<r:find id=(["'])(\d+)\1\s*><r:(?:path|url)\s*\/><\/r:find>/
 const WAIT = 250
@@ -21,7 +22,9 @@ export class SiteLinks extends Plugin {
   static get requires() { return [LinkUI] }
 
   init() {
-    const { words = {}, pagesUrl, absolute } = this.editor.config.get("siteLinks") || {}
+    const { words = {}, pagesUrl, absolute, hosts = [] } = this.editor.config.get("siteLinks") || {}
+    // The site's own, which links to its pages go without, unless they're absolute.
+    this.hosts = absolute ? [] : [location.host, ...hosts]
     Object.assign(this, { words, pagesUrl, absolute, pages: new Map(), ui: this.editor.plugins.get(LinkUI) })
     this.tags()
     if (pagesUrl) this.provider()
@@ -36,7 +39,7 @@ export class SiteLinks extends Plugin {
   // The editor's text has tokens for the tags in an address (radius.js).
   tags() {
     this.editor.commands.get("link").on("execute", (_event, given) => {
-      if (typeof given[0] === "string") given[0] = attributeTokens(given[0])
+      if (typeof given[0] === "string") given[0] = attributeTokens(withoutHost(given[0], this.hosts))
     }, { priority: "highest" })
     after(this.ui, "_createFormView", (form) => {
       form.urlInputView.fieldView.on("set:value", (event, _name, value) => {

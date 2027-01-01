@@ -90,6 +90,10 @@ module RadiantCkEditorFilter
       assert_equal "Page %{id}", links["words"]["numbered"], "the page's number is put in by the script"
       assert_nil links["pagesUrl"], "without the Page Finder extension"
       refute links["absolute"]
+      assert_equal [], links["hosts"]
+      Radiant::Config["site.host"] = "www.example.org"
+      get "/admin/pages/#{@page.id}/edit"
+      assert_equal ["www.example.org"], JSON.parse(editor_controls.first["links"])["hosts"]
       view = ApplicationController.new.tap { _1.request = ActionDispatch::TestRequest.create }.view_context
       view.define_singleton_method(:admin_find_page_path) { |format:| "/admin/pages/find.#{format}" }
       assert_match "/admin/pages/find.json", view.render("radiant_ck_editor_filter/editor", textarea: "a", select: "b")

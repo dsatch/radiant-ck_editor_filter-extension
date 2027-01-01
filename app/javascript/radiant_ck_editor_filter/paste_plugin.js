@@ -4,15 +4,17 @@
 import { Plugin, PasteFromOffice, ClipboardPipeline, View, ButtonView, ListView, ListItemView, createDropdown, plainTextToHtml, priorities } from "ckeditor5"
 import { labelWrittenTags } from "radiant_ck_editor_filter/radius"
 import { RadiusTags, OURS } from "radiant_ck_editor_filter/radius_plugin"
+import { SiteLinks } from "radiant_ck_editor_filter/links_plugin"
 import { joinLines, tidyPasted } from "radiant_ck_editor_filter/paste"
 
 export class SitePaste extends Plugin {
-  static get requires() { return [PasteFromOffice, ClipboardPipeline, RadiusTags] }
+  static get requires() { return [PasteFromOffice, ClipboardPipeline, RadiusTags, SiteLinks] }
 
   init() {
     this.words = this.editor.config.get("sitePaste.words") || {}
     this.wordsOnly = false // for the next paste
     this.radius = this.editor.plugins.get(RadiusTags)
+    this.links = this.editor.plugins.get(SiteLinks)
     this.taking()
     this.menu()
   }
@@ -50,7 +52,7 @@ export class SitePaste extends Plugin {
     this.listenTo(editor.plugins.get(ClipboardPipeline), "inputTransformation", (_event, data) => {
       if (data.dataTransfer !== this.dressed) return
       this.dressed = null
-      data.content = this.radius.toView(labelWrittenTags(tidyPasted(this.radius.toData(data.content))))
+      data.content = this.radius.toView(labelWrittenTags(tidyPasted(this.radius.toData(data.content), this.links.hosts)))
     })
   }
 

@@ -5,7 +5,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 
 const source = readFileSync(new URL("../../app/javascript/radiant_ck_editor_filter/paste.js", import.meta.url), "utf8")
-const { joinLines } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
+const { joinLines, withoutHost } = await import(`data:text/javascript,${encodeURIComponent(source)}`)
 
 test("the lines of a paragraph are joined, and paragraphs stay apart", () => {
   assert.equal(joinLines(`Durability of cypress
@@ -51,4 +51,21 @@ test("lines that a page's width didn't break are left alone", () => {
     "Macrocarpa heartwood, 100 x 50, dressed\nLusitanica heartwood, 100 x 50, dressed\nRedwood heartwood, 150 x 50, sawn only\nTotara heartwood, 100 x 100, sawn posts",
     `${"This is a whole paragraph that was typed on a single line. ".repeat(5).trim()}\n${"Another paragraph on its own line, and nearly as long as it. ".repeat(5).trim()}`
   ]) assert.equal(joinLines(text), text)
+})
+
+test("a link to the site's own page goes without its address", () => {
+  const hosts = ["localhost:3321", "www.example.org"]
+  for (const [href, kept] of [
+    ["http://localhost:3321/adverts/", "/adverts/"],
+    ["https://example.org/adverts/?page=2#top", "/adverts/?page=2#top"],
+    ["http://WWW.Example.org", "/"],
+    ["https://www.example.org?q=oak", "/?q=oak"],
+    ["http://localhost:3000/adverts/", "http://localhost:3000/adverts/"],
+    ["https://shop.example.org/", "https://shop.example.org/"],
+    ["https://example.org.nz/", "https://example.org.nz/"],
+    ["mailto:kim@example.org", "mailto:kim@example.org"],
+    ["/adverts/", "/adverts/"],
+    ["<r:find id='12'><r:path/></r:find>", "<r:find id='12'><r:path/></r:find>"]
+  ]) assert.equal(withoutHost(href, hosts), kept)
+  assert.equal(withoutHost("http://localhost:3321/", []), "http://localhost:3321/")
 })

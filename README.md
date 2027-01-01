@@ -153,6 +153,12 @@ pictures from Assets. The page's title is its first heading, so a document's
 "Heading 1" becomes the editor's Heading 1, which is an `h2`, and the rest
 follow.
 
+A link to a page on the site is saved without the site's address, as
+`/adverts/`, so it still works if the site moves to another one. That's so in the
+link form too. The editor knows the address you're using and those in Radiant's
+settings, `site.host` and `dev.host`, with or without `www`. In a message, links
+keep the address, as it's read elsewhere.
+
 Text from a PDF comes with a line break wherever the page's edge was. Those
 lines are joined into paragraphs, and words split by a hyphen are mended. A
 list, an address or a poem keeps its lines. PDFs differ, so check the text: two

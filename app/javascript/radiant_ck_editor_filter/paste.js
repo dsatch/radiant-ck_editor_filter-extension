@@ -72,10 +72,20 @@ const HOLDERS = new Set("DIV SECTION ARTICLE MAIN HEADER FOOTER ASIDE NAV FIGURE
 const KEPT = { A: ["href"], OL: ["start"], TD: ["colspan", "rowspan"], TH: ["colspan", "rowspan", "scope"] }
 const ALL = [...BLOCKS, ...HOLDERS].join(",")
 
+// A link's address without the site's own part, if it's to one of these hosts:
+// a browser adds that to what's copied, and it's wrong once the site moves.
+export function withoutHost(href, hosts) {
+  const bare = (host) => host.toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "")
+  const [, host, rest] = href.trim().match(/^https?:\/\/([^/?#]+)(.*)$/is) || []
+  if (!host || !hosts.some((own) => own && bare(own) === bare(host))) return href
+  return rest.startsWith("/") ? rest : `/${rest}`
+}
+
 // Pasted HTML with its headings, bold, italics, lists, links and tables, and
-// without its fonts, colours, sizes and pictures.
-export function tidyPasted(html) {
+// without its fonts, colours, sizes and pictures. hosts: the site's own.
+export function tidyPasted(html, hosts = []) {
   const source = new DOMParser().parseFromString(html, "text/html")
+  source.querySelectorAll("a[href]").forEach((link) => link.setAttribute("href", withoutHost(link.getAttribute("href"), hosts)))
   source.querySelectorAll(LEFT_OUT).forEach((element) => element.remove())
   // A page's title is its first heading, so those in the text start at the second.
   const lower = source.querySelector("h1") ? 1 : 0
