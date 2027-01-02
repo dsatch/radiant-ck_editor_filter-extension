@@ -94,7 +94,7 @@ can show from the rest of the site:
 - **Only show to some people**: see [Showing a part to some people](#showing-a-part-to-some-people).
 - Forms from other extensions, such as an officer's details, a group's files or a
   search box. The menu has only those the site's extensions give it.
-- **Put tags together**: an empty outline, to fill with tags of your choice. See
+- **Put tags together**: starts from nothing, with tags of your choice. See
   [Tags inside tags](#tags-inside-tags).
 - **Find another tag**: a search of every Radius tag the site has. The one you
   choose opens as code, with its example to finish.
@@ -121,24 +121,34 @@ permissions extension, and they don't have the Insert code button either.
 
 Tags are often put inside others: go to a group, then to its secretary, and show
 their phone number. A nest like that is one card, or one label in a sentence, which
-says what the whole of it does. **Change** opens its outline, a line for each tag,
-indented as they're nested:
+says what the whole of it does. **Change** shows each tag as a box, with what's
+between its opening and closing tags inside it:
 
-- **Go to**: another page, a group, a person.
+- **Use**: another page, a group, a person.
 - **For each**: once for every page, file or topic there is.
 - **Only if**: what's inside shows only when something is so.
-- **Show**: a title, a link, a phone number.
-- **HTML** and **Words**, for what's between the tags.
+- Something to show: a title, a link, a phone number, or words of your own.
 
-Click a line to change its details, add something inside or after it, put something
-round it, move it up or down, or remove it with or without what's inside. Only what
-works at that place is offered: a phone number needs a person to be gone to first. If
-a change leaves a line without what it needs, the line says so. **Undo** takes back
-one change at a time.
+Each box has its tag's name beside it. The **+** buttons add something where they
+are: **Add to each one**, inside a list, shows it once for each page, and the button
+below shows it once, after them all. Between two boxes, the button appears when the
+mouse is over it. Only what works at that place is offered: a phone number needs a
+person's box to go in.
 
-Under the outline is **what visitors would see**, drawn by the site as you go, for
+Click a box to change its details, move it, or remove it with or without what's in
+it. To put another box round it, press **Only show this if…**, **Repeat this for
+each…**, **Show this from another page or group…** or **Hide this…**. If a change
+leaves a box where its tag can't work, the box says so. **Undo** takes back one change
+at a time.
+
+HTML that's only how things look, such as a list's bullets, is hidden, and looked
+after: what's added to a list goes inside its items, and the bullets go when the list
+does. Tick **Show the HTML too** to see it as boxes, and to change it. Your browser
+remembers the tick.
+
+Under the boxes is **what visitors would see**, drawn by the site as you go, for
 somebody who isn't signed in. Nothing is saved, and links and scripts don't work in
-it. **Do more**, in the other forms, opens their tags as an outline. **Do less** goes back
+it. **Do more**, in the other forms, opens their tags as boxes. **Do less** goes back
 to the form, with any changes. It's there while the form can show all of the tags.
 
 A tag that hasn't been described to the editor is shown by its own name. It can still
@@ -220,7 +230,7 @@ would write differently stays as code.
 
 ### Tags from other extensions
 
-So the outline can put an extension's tags in words, describe them beside its forms:
+So these boxes can put an extension's tags in words, describe them beside its forms:
 
 ```ruby
 if RadiantCkEditorFilter.respond_to?(:tag)
@@ -235,12 +245,12 @@ end
   varies, such as an officer's role, is written `"%{role}:reader"`, with a field
   called `role` whose type is `:name`.
 - `job` is `:go`, `:each`, `:if`, `:show` or `:hide`.
-- `in` is the place it works in: `:page`, which the outline starts in, or one that
+- `in` is the place it works in: `:page`, which everything starts in, or one that
   another tag goes `to`. Leave it out for a tag that works anywhere.
 - `write` is how it's written there, if that's shorter than its name.
 - `opposite: true` is for an `if_` tag that has an `unless_` one.
 - `with` is a tag that always goes straight inside it, such as `each` in `aggregate`,
-  so that the two are one line.
+  so that the two are one box.
 - `offer: false` is for a tag to put in words but not offer.
 
 `fields` are its attributes. Each has a `type`: `:text`, `:number`, `:menu` (with
@@ -261,8 +271,9 @@ en:
     group_if_levy: { name: "It has a levy", said: "the group has a levy", said_not: "the group has no levy" }
 ```
 
-`name` is its button, and `said` its line. `place` is for a tag that goes somewhere, to
-finish the sentence "You're inside …".
+`name` is its button, and `said` its box, where `%{whose}` is the page it's inside, or
+"this page". `place` is for a tag that goes somewhere, to finish the sentence "This spot
+is about …".
 
 ## Pictures and files
 

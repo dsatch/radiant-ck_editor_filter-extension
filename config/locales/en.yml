@@ -178,59 +178,65 @@ en:
         count: "Tags found: %{count}"
         none: "No tag found."
         failed: "The tags couldn't be loaded. Please try again."
-      # Tags inside tags, as an outline.
+      # Tags inside tags, as boxes.
       outline:
-        edit: "Tags in order, from the outside in"
+        edit: "What this shows"
         more: "Do more"
         less: "Do less"
         noOutline: "This can only be changed here, or as code."
         choose: "choose one"
         it: "it"
+        this_page: "this page"
         link_to: "link to %{address}"
         gone: "%{value}, which isn't there"
         shows: "shows %{all}"
         card: "From the site"
-        empty: "Nothing here yet. Choose what to start with:"
+        empty: "Nothing here yet."
         removed: "Nothing is left. Press Undo to get it back, or Save to take it off the page."
-        nothingInside: "Nothing inside yet, so it shows nothing."
-        misplaced: "This needs %{place}, and nothing round it goes to one."
+        nothingInside: "Nothing in this box yet, so it shows nothing."
+        misplaced: "This only works inside %{place}, and it isn't in one."
         unknown: "Nobody has described the tag round this, so these are only the usual choices."
-        addHere: "You're inside %{place}, so you can add:"
-        addRound: "Put round this line:"
-        change: "Change"
+        spot: "This spot is about %{place}, so you can add:"
+        addHere: "+ Add here"
+        addEach: "+ Add to each one"
+        addInside: "+ Add in this box"
+        addBelow: "+ Add below"
+        addFirst: "+ Add something"
+        showHtml: "Show the HTML too"
+        shownAs: "shown as: %{all}"
+        kindOfHtml: "Shown as"
         condition: "Show what's inside if"
-        inside: "Add inside"
-        after: "Add after"
-        round: "Put something round it"
+        onlyIf: "Only show this if…"
+        repeat: "Repeat this for each…"
+        from: "Show this from another page or group…"
+        hideIt: "Hide this…"
+        roundHtml: "Put HTML round this…"
         up: "Move up"
         down: "Move down"
-        keep: "Remove, keep what's inside"
+        keep: "Remove the box, keep what's in it"
         removeAll: "Remove it all"
         remove: "Remove"
         undo: "Undo"
         unfilled: "%{label}: fill this in first."
         wordsLabel: "Words"
         newWords: "New words"
+        ownWords: "Your own words"
         preview: "What visitors would see"
         nothing: "Nothing shows at the moment."
         problem: "This can't be shown: %{problem}"
         failed: "The preview couldn't be loaded. You can still save."
         jobs:
-          go: "Go to"
+          go: "Use"
           each: "For each"
           if: "Only if"
-          show: "Show"
           hide: "Hide"
           words: "Words"
-          html: "HTML"
           tag: "Tag"
         groups:
-          show: "Show"
-          go: "Go to"
-          each: "For each"
-          if: "Only if"
-          hide: "Hide"
-          html: "Words and HTML"
+          show: "Something to show"
+          each: "A list"
+          go: "Something from somewhere else"
+          html: "HTML"
         places:
           page: "a page"
           pages: "several pages"
@@ -296,11 +302,11 @@ en:
       parent: { name: "The page above", said: "the page above it" }
       children_first:
         name: "The first page below"
-        said: "the first page below it, %{order}"
+        said: "the first page below %{whose}, %{order}"
         fields: { order: { label: "Order" } }
       children_last:
         name: "The last page below"
-        said: "the last page below it, %{order}"
+        said: "the last page below %{whose}, %{order}"
         fields: { order: { label: "Order" } }
       next:
         name: "The next page"
@@ -327,13 +333,13 @@ en:
         fields: { ids: { label: "Which pages" } }
       children_each:
         name: "Each page below"
-        said: "page below it, %{order}%{limit}"
+        said: "page below %{whose}, %{order}%{limit}"
         fields:
           order: { label: "Order" }
           limit: { label: "How many, or blank for all", said: ", up to %{value}" }
       grandchildren_each:
         name: "Each page two levels below"
-        said: "page two levels below it, %{order}%{limit}"
+        said: "page two levels below %{whose}, %{order}%{limit}"
         fields:
           order: { label: "Order" }
           limit: { label: "How many, or blank for all", said: ", up to %{value}" }

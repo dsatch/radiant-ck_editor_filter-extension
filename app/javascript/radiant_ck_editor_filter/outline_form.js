@@ -1,19 +1,28 @@
 // Tags inside tags, in the editor: a card or label that says what the whole
-// of it shows, and a box with its outline, a line for each tag, to change,
-// add to, put things round, move and remove (Dean, 1 January 2027). The
-// rules are in outline.js. Under it is what visitors would see, drawn by the
+// of it shows, and a dialog that draws each tag as a box, with what's between
+// its opening and closing tags inside it, and a button to add something at
+// each place it could go (Dean, 1 and 2 January 2027). HTML that's only how
+// things look is hidden until it's asked for. The rules are in outline.js.
+// Under the boxes is what visitors would see, drawn by the
 // site (previews_controller.rb), and the code.
 import { ModelLiveRange, View } from "ckeditor5"
 import { tokenize, frameOf } from "radiant_ck_editor_filter/radius"
 import { ORDERS } from "radiant_ck_editor_filter/forms"
 import { isBlock } from "radiant_ck_editor_filter/extension_forms"
-import { FormFields, make } from "radiant_ck_editor_filter/form_fields"
+import { FormFields, make, field, newId } from "radiant_ck_editor_filter/form_fields"
 import {
-  outliner, readTree, writeTree, isNest, startingAt, moveLine, removeLine, wrapLine, addLine, visible, typed, asText, TOP
+  outliner, readTree, writeTree, isNest, startingAt, moveLine, nextLine, removeLine, wrapLine, addLine, visible, typed, asText, TOP,
+  shown, unitOf, dressOf, putAfter, putIn, takeOut, asList, alike, rename
 } from "radiant_ck_editor_filter/outline"
 
 const DRAWING = 400
-const GROUPS = ["show", "go", "each", "if", "hide"]
+// What a + button offers. Something that shows only sometimes is added first,
+// and then has the condition put round it.
+const GROUPS = ["show", "each", "go"]
+// What can go round a box, by what it does.
+const WRAPS = [["onlyIf", "if"], ["repeat", "each"], ["from", "go"], ["hideIt", "hide"]]
+// HTML that isn't worth a mention.
+const PLAIN = ["p", "li", "div", "span", "br"]
 const HTML = ["words", "br", "ul", "li", "p"]
 const decoded = (text) => { const box = document.createElement("textarea"); box.innerHTML = text; return box.value }
 
@@ -117,12 +126,19 @@ export class SiteOutline {
 
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
-// The outline itself, which changes a tree of its own.
+// The boxes themselves, which change a tree of their own.
 class OutlineBox {
   constructor(outline, tree, around, element) {
-    Object.assign(this, { outline, tree, around, element, forms: outline.forms, rules: outline.rules, words: outline.words, at: null, menu: "", old: [] })
-    this.list = make("div")
+    Object.assign(this, { outline, tree, around, element, forms: outline.forms, rules: outline.rules, words: outline.words, at: null, menu: "", old: [], html: remembered() })
+    this.list = make("div", { className: "site-boxes" })
     this.undo = make("button", { type: "button", textContent: this.words.undo, disabled: true, onclick: () => this.back() })
+    const tick = make("input", { type: "checkbox", checked: this.html, onchange: () => {
+      this.html = tick.checked
+      remember(this.html)
+      this.menu = ""
+      if (this.at && !this.html && !shown([this.find(this.at).node]).includes(this.find(this.at).node)) this.at = null
+      this.draw()
+    } })
     this.said = make("div")
     this.wrote = make("pre")
     this.codes = make("details", {}, make("summary", { textContent: this.forms.words.writes }), this.wrote)
@@ -130,7 +146,8 @@ class OutlineBox {
     this.wrong.setAttribute("role", "alert")
     this.preview = make("div", { className: "site-preview" }, make("b", { textContent: this.words.preview }), this.said)
     // The dialog takes Tab and the arrows for its own parts.
-    this.element_ = make("div", {}, this.list, make("div", { className: "site-tools-row" }, this.undo), make("br"), this.preview, this.codes, this.wrong)
+    this.element_ = make("div", {}, make("div", { className: "site-tools-row site-outline-top" }, this.undo, make("label", {}, tick, ` ${this.words.showHtml}`)),
+      this.list, this.preview, this.codes, this.wrong)
     this.element_.addEventListener("keydown", (event) => { if (event.key !== "Escape") event.stopPropagation() })
     this.draw()
   }
@@ -177,6 +194,7 @@ class OutlineBox {
       const found = this.rules.look(node, around), key = node.type === "tag" && this.rules.unfilled(node, found)
       if (key) {
         this.at = this.pathOf(node)
+        this.menu = ""
         this.draw()
         return this.words.unfilled.replace("%{label}", found.kind.words.fields?.[key]?.label || key)
       }
@@ -193,9 +211,19 @@ class OutlineBox {
   }
   back() {
     [this.tree, this.at] = JSON.parse(this.old.pop())
+    if (this.at && !this.html && !shown([this.find(this.at).node]).includes(this.find(this.at).node)) this.at = null
     this.undo.disabled = !this.old.length
     this.menu = ""
     this.draw()
+  }
+
+  // A change to the tree. run gives the line to have open afterwards.
+  change(run) {
+    this.keep()
+    const node = run()
+    this.at = node ? this.pathOf(node) : null
+    this.menu = ""
+    this.draw(this.at ? `[data-line="${this.at}"]` : "button")
   }
 
   draw(focus) {
@@ -203,17 +231,11 @@ class OutlineBox {
     this.fields = null
     this.typing = null
     this.wrong.textContent = ""
-    const { tree, words } = this
-    const lines = visible(tree).length ? [this.lines(tree, this.around)]
-      : [make("p", { textContent: this.old.length || this.element ? words.removed : words.empty }), ...(this.element || this.old.length ? [] : [make("div", { className: "site-tools" }, ...this.offers(this.around, false, (node) => {
-        this.keep()
-        tree.push(node)
-        this.at = "0"
-      }))])]
-    this.list.replaceChildren(...lines)
+    this.list.replaceChildren(...this.boxes(this.tree, this.around, ""))
     this.show()
     if (focus) this.list.querySelector(focus)?.focus()
     this.forms.editor.plugins.get("Dialog").view?.updatePosition()
+    this.list.querySelector(".site-offers")?.scrollIntoView({ block: "nearest" })
   }
 
   // The preview and the code, which follow each change.
@@ -264,33 +286,58 @@ class OutlineBox {
     this.said.replaceChildren(frame)
   }
 
-  lines(list, around, before = "") {
-    const ul = make("ul")
-    list.forEach((node, at) => {
-      if (node.type === "space") return
-      const path = `${before}${at}`, found = this.rules.look(node, around), { words } = this
-      const open = this.at === path
-      const job = make("b", { textContent: words.jobs[found.job] }), text = make("span")
-      const button = make("button", { type: "button", className: `site-line site-line-${found.job}`, onclick: () => {
-        this.at = open ? null : path
-        this.menu = ""
-        this.draw(`[data-line="${path}"]`)
-      } }, job, text)
-      button.dataset.line = path
-      button.setAttribute("aria-expanded", open)
-      this.write(text, node, found)
-      const inside = found.children && visible(found.children).length > 0
-      ul.append(make("li", {}, button, ...(open ? [this.tools(node, list, around, found)] : []), ...(inside ? [this.lines(found.children, found.around, `${path}.`)] : [])))
+  // What's inside a box, in boxes, with a place to add something between
+  // each two and at the end.
+  boxes(list, around, owner) {
+    const { words, rules } = this, lines = shown(list, this.html), all = []
+    lines.forEach((node, index) => {
+      if (index) {
+        const before = lines[index - 1]
+        all.push(...this.adding(`before:${this.pathOf(node)}`, "site-gap", words.addHere, around, (made) =>
+          this.html ? addLine(list, made, before) : putAfter(this.tree, before, made, node)))
+      }
+      all.push(this.box(node))
     })
-    return ul
+    if (!lines.length) all.push(make("p", { className: "site-nothing", textContent: owner ? words.nothingInside : this.old.length || this.element ? words.removed : words.empty }))
+    const label = !owner ? lines.length ? words.addBelow : words.addFirst : this.find(owner).found.job === "each" ? words.addEach : words.addInside
+    const put = (made) => this.html ? addLine(list, made) : lines.length ? putAfter(this.tree, lines.at(-1), made) : putIn(list, made, owner ? this.find(owner).node : null)
+    // Starting from nothing, there's only one thing to do.
+    const only = !owner && !lines.length && !this.element && !this.old.length
+    return [...all, ...this.adding(`end:${owner}`, "site-add", label, around, put, only)]
+  }
+
+  // A button to add something, and what there is to add once it's pressed.
+  adding(name, className, label, around, put, open = false) {
+    const isOpen = open || this.menu === name
+    const button = make("button", { type: "button", className, onclick: () => { this.menu = this.menu === name ? "" : name; this.draw(`[data-tool="${name}"]`) } }, make("span", { textContent: label }))
+    button.dataset.tool = name
+    button.setAttribute("aria-expanded", isOpen)
+    return [...(open ? [] : [button]), ...(isOpen ? [this.offers(around, put)] : [])]
+  }
+
+  box(node) {
+    const path = this.pathOf(node), { around, found } = this.find(path), open = this.at === path
+    const text = make("span")
+    const button = make("button", { type: "button", className: "site-line", onclick: () => {
+      this.at = open ? null : path
+      this.menu = ""
+      this.draw(`[data-line="${path}"]`)
+    } }, text, make("code", { textContent: node.type === "tag" ? `r:${node.name}` : node.type === "html" ? `<${node.name}>` : "" }))
+    button.dataset.line = path
+    button.setAttribute("aria-expanded", open)
+    this.write(text, node, found)
+    return make("div", { className: `site-box site-box-${found.job}${open ? " site-box-open" : ""}` }, button, ...(open ? [this.tools(node, around, found)] : []),
+      ...(found.children ? [make("div", { className: "site-inside" }, ...this.boxes(found.children, found.around, path))] : []))
   }
 
   write(text, node, found) {
     const { words } = this
-    const wrong = (said) => make("small", { className: "site-line-wrong", textContent: said })
-    text.replaceChildren(decoded(this.rules.say(node, found)),
-      ...(found.needs ? [wrong(words.misplaced.replace("%{place}", this.place(found.needs)))] : []),
-      ...(found.children && !visible(found.children).length ? [wrong(words.nothingInside)] : []))
+    const job = { each: words.jobs.each, go: words.jobs.go, if: words.jobs.if, hide: words.jobs.hide, tag: words.jobs.tag, words: words.jobs.words }[found.job]
+    const said = decoded(this.rules.say(node, found))
+    const dress = this.html ? [] : dressOf(this.tree, node).filter(({ name }) => !PLAIN.includes(name)).map(({ name }) => words.html[name] || name)
+    text.replaceChildren(...(job ? [make("b", { textContent: job }), " "] : []), job ? said : capital(said),
+      ...(dress.length ? [make("small", { textContent: words.shownAs.replace("%{all}", () => dress.join(", ")) })] : []),
+      ...(found.needs ? [make("small", { className: "site-line-wrong", textContent: words.misplaced.replace("%{place}", this.place(found.needs)) })] : []))
   }
 
   // A place's name, such as "a group", from the words of a tag that goes there.
@@ -306,38 +353,50 @@ class OutlineBox {
     this.fields?.renamed()
   }
 
-  tools(node, list, around, found) {
-    const { words } = this
-    const change = (run) => () => {
-      this.keep()
-      run()
-      this.menu = ""
-      this.draw(this.at ? `[data-line="${this.at}"]` : "button")
-    }
-    const lines = visible(list), holds = Boolean(found.children)
+  // What can be done to the box that's open.
+  tools(node, around, found) {
+    const { words, tree, rules } = this
+    const unit = this.html ? { ...this.find(this.at), node } : unitOf(tree, node)
     const tool = (name, onclick, disabled = false) => {
       const button = make("button", { type: "button", textContent: words[name], onclick, disabled })
       button.dataset.tool = name
       return button
     }
-    const menu = (name) => {
+    const round = rules.offers(around, true), wraps = WRAPS.map(([name, job]) => [name, round.filter((kind) => kind.job === job)]).filter(([, kinds]) => kinds.length)
+    const menus = [...wraps.map(([name]) => name), ...(this.html ? ["roundHtml"] : [])].map((name) => {
       const button = tool(name, () => { this.menu = this.menu === name ? "" : name; this.draw(`[data-tool="${name}"]`) })
       button.setAttribute("aria-expanded", this.menu === name)
       return button
-    }
-    const move = (step) => change(() => { moveLine(list, node, step); this.at = this.pathOf(node) })
-    const take = (keeping) => change(() => { removeLine(list, node, keeping); this.at = null })
-    const buttons = [
-      holds ? menu("inside") : menu("after"), ...(holds ? [menu("after")] : []), menu("round"),
-      tool("up", move(-1), lines[0] === node), tool("down", move(1), lines.at(-1) === node),
-      ...(holds && visible(found.children).length ? [tool("keep", take(found.children)), tool("removeAll", take())] : [tool("remove", take())])
-    ]
-    const offered = {
-      inside: () => this.offers(found.around, false, (made) => { this.keep(); addLine(found.children, made); this.at = this.pathOf(made) }),
-      after: () => this.offers(around, false, (made) => { this.keep(); addLine(list, made, node); this.at = this.pathOf(made) }),
-      round: () => this.offers(around, true, (made) => { this.keep(); wrapLine(list, node, made); this.at = this.pathOf(made) })
-    }[this.menu]
-    return make("div", { className: "site-tools" }, ...this.choices(node, around, found), make("div", { className: "site-tools-row" }, ...buttons), ...(offered ? offered() : []))
+    })
+    const wrap = (made) => () => this.change(() => {
+      const outer = made(), inside = rules.look(outer, around)
+      if (!this.html && inside.job === "each" && listable(unit)) unit.list[unit.list.indexOf(unit.node)] = asList(outer, inside.children, unit.node)
+      else wrapLine(unit.list, unit.node, outer)
+      return outer
+    })
+    const chosen = wraps.find(([name]) => name === this.menu)?.[1]
+    const choices = chosen ? chosen.map((kind) => choice(kind.words.name, wrap(() => rules.make(kind))))
+      : this.menu === "roundHtml" ? HTML.filter((name) => !["words", "br"].includes(name)).map((name) => choice(capital(words.html[name]), wrap(() => rules.makeHtml(name)))) : []
+    const move = (step) => () => this.change(() => { moveLine(unit.list, unit.node, step, this.html); return node })
+    const take = (keeping) => () => this.change(() => this.html ? removeLine(unit.list, node, keeping) : takeOut(tree, node, keeping))
+    const holds = found.children && shown(found.children, this.html).length
+    return make("div", { className: "site-tools" }, ...this.choices(node, around, found), ...this.dress(node),
+      make("div", { className: "site-tools-row" }, ...menus),
+      ...(choices.length ? [make("div", { className: "site-offers" }, make("div", { className: "site-tools-row" }, ...choices))] : []),
+      make("div", { className: "site-tools-row" },
+        tool("up", move(-1), !nextLine(unit.list, unit.node, -1, this.html)), tool("down", move(1), !nextLine(unit.list, unit.node, 1, this.html)),
+        ...(holds ? [tool("keep", take(found.children)), tool("removeAll", take())] : [tool("remove", take())])))
+  }
+
+  // What kind of list it's shown as, or what kind of HTML a box is.
+  dress(node) {
+    const { words } = this
+    const one = this.html ? node : dressOf(this.tree, node).find(({ name }) => ["ul", "ol"].includes(name)), names = one && alike(one)
+    if (!names) return []
+    const select = make("select", { id: newId("dress") }, ...names.map((name) => make("option", { value: name, textContent: capital(words.html[name]) })))
+    select.value = one.name
+    select.onchange = () => this.change(() => { rename(one, select.value); return node })
+    return [field(select, words.kindOfHtml)]
   }
 
   // The line's own fields. Typing in one changes the line without drawing
@@ -384,26 +443,33 @@ class OutlineBox {
     return { yes: say(false), no: say(true) }
   }
 
-  // What can be added, by what it does.
-  offers(around, round, put) {
+  // What can be added at a place, by what it does.
+  offers(around, put) {
     const { words, rules } = this
-    const add = (node) => () => {
-      put(node())
-      this.menu = ""
-      this.draw(`[data-line="${this.at}"]`)
-    }
-    const button = (label, node) => make("button", { type: "button", textContent: label, onclick: add(node) })
-    const all = rules.offers(around, round)
-    const html = HTML.filter((name) => !round || !["words", "br"].includes(name))
-      .map((name) => button(name === "words" ? words.jobs.words : capital(words.html[name]), () => name === "words" ? { type: "text", text: words.newWords } : rules.makeHtml(name)))
-    const note = round ? words.addRound : around.unknown ? words.unknown : words.addHere.replace("%{place}", this.place(around.places.at(-1)))
-    return [
-      make("p", { textContent: note }),
-      ...GROUPS.flatMap((job) => {
-        const ours = all.filter((kind) => kind.job === job)
-        return ours.length ? [make("h4", { textContent: words.groups[job] }), make("div", { className: "site-tools-row" }, ...ours.map((kind) => button(kind.words.name, () => rules.make(kind))))] : []
-      }),
-      make("h4", { textContent: words.groups.html }), make("div", { className: "site-tools-row" }, ...html)
-    ]
+    const add = (make) => () => this.change(() => {
+      const node = make(), found = rules.look(node, around)
+      if (!this.html && found.job === "each") {
+        const link = rules.offers(found.around).find(({ name }) => name === "link")
+        put(asList(node, found.children, ...(link ? [rules.make(link)] : [])))
+      } else put(node)
+      return node
+    })
+    const all = rules.offers(around)
+    const own = choice(words.ownWords, add(() => ({ type: "text", text: words.newWords })))
+    const groups = GROUPS.map((job) => [job, [...all.filter((kind) => kind.job === job).map((kind) => choice(kind.words.name, add(() => rules.make(kind)))), ...(job === "show" ? [own] : [])]])
+    if (this.html) groups.push(["html", HTML.filter((name) => name !== "words").map((name) => choice(capital(words.html[name]), add(() => rules.makeHtml(name))))])
+    return make("div", { className: "site-offers" },
+      make("p", { textContent: around.unknown ? words.unknown : words.spot.replace("%{place}", this.place(around.places.at(-1))) }),
+      ...groups.flatMap(([job, ours]) => ours.length ? [make("h4", { textContent: words.groups[job] }), make("div", { className: "site-tools-row" }, ...ours)] : []))
   }
 }
+
+const choice = (textContent, onclick) => make("button", { type: "button", textContent, onclick })
+
+// Whether something can have a list round it where it is.
+const listable = ({ node, owner }) => node.name !== "li" && !(owner?.type === "html" && !["li", "div", "section", "article", "blockquote", "fieldset"].includes(owner.name))
+
+// Whether somebody wants the HTML shown, kept in their browser.
+const HTML_SHOWN = "radiant-ck-editor-html"
+const remembered = () => { try { return localStorage.getItem(HTML_SHOWN) === "yes" } catch { return false } }
+const remember = (shown) => { try { localStorage.setItem(HTML_SHOWN, shown ? "yes" : "no") } catch { /* not allowed */ } }

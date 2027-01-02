@@ -190,13 +190,17 @@ export function outliner({ kinds = [], names = [], words, lists = {}, title = St
       const elsewhere = kinds.find((kind) => kind.in && kind.in !== "page" && kind.write === node.name)
       const needs = elsewhere && !around.places.includes(elsewhere.in) && !around.unknown ? elsewhere.in : null
       return { job: needs ? elsewhere.job : "tag", needs, kind: elsewhere,
-        around: { stack, places: around.places, unknown: true }, children: node.children }
+        around: { stack, places: around.places, unknown: true, whose: null }, children: node.children }
     }
     const { kind, not, role } = last
     const places = [...around.places, ...steps.map((step) => step.kind.to).filter(Boolean)]
     const before = [...around.places, ...steps.slice(0, -1).map((step) => step.kind.to).filter(Boolean)]
     const needs = kind.in && !before.includes(kind.in) && !around.unknown && kind.in !== "page" ? kind.in : null
-    const found = { job: (node.children ? steps[0] : last).kind.job, kind, not: Boolean(not), role, steps, needs, around: { stack, places, unknown: around.unknown }, children: node.children }
+    // Whose pages, and the like, are inside: a page by its number, null for
+    // what was last gone to, and nothing on the page itself.
+    const page = Object.keys(kind.fields).find((key) => kind.fields[key].type === "page")
+    const whose = !steps.some((step) => step.kind.to) ? around.whose : steps.length === 1 && kind.to === "page" && page ? numbers(attr(node, attrOf(kind, page)))[0] || null : null
+    const found = { whose: around.whose, job: (node.children ? steps[0] : last).kind.job, kind, not: Boolean(not), role, steps, needs, around: { stack, places, unknown: around.unknown, whose }, children: node.children }
     // Two that go together are one line.
     const only = kind.with && node.children && visible(node.children)
     if (only?.length === 1 && only[0].type === "tag" && only[0].name === kind.with) {
@@ -291,7 +295,7 @@ export function outliner({ kinds = [], names = [], words, lists = {}, title = St
     if (!found.kind || !found.steps) return node.open?.replace(/^<r:|\s*\/?>$/g, "") ?? node.name
     const steps = found.steps.map(({ kind, not, role }, at) => {
       const many = found.steps.length > 1, given = many ? {} : values(node, found)
-      const fill = (key) => key === named(kind) ? phrase(kind, key, node, found, { [key]: role }) : many ? null : phrase(kind, key, node, found, given)
+      const fill = (key) => key === "whose" ? at || found.whose === null ? words.it : found.whose ? title(found.whose) : words.this_page : key === named(kind) ? phrase(kind, key, node, found, { [key]: role }) : many ? null : phrase(kind, key, node, found, given)
       return said(kind, not, fill, at === found.steps.length - 1 ? found : null)
     })
     return [steps.join(", "), extra(node, found)].filter(Boolean).join(" ")
@@ -301,7 +305,7 @@ export function outliner({ kinds = [], names = [], words, lists = {}, title = St
     const text = not ? its.said_not || its.said : found?.inner && its.said_with ? its.said_with : found?.children && !found.inner && its.said_round ? its.said_round : its.said
     // Of a tag with others in its name, such as group:name, only what's known.
     return String(text || its.name).replace(/([:,]?\s*)%\{(\w+)\}/g, (all, before, key) => {
-      const known = kind.fields[key] ? fill(key) : all
+      const known = kind.fields[key] || key === "whose" ? fill(key) : all
       return known === null ? "" : known === all ? all : `${before}${known}`
     })
   }
@@ -361,6 +365,7 @@ export function outliner({ kinds = [], names = [], words, lists = {}, title = St
     const steps = [], shows = []
     const visit = (nodes, where) => visible(nodes).forEach((node) => {
       const found = look(node, where)
+      if (found.whose) found.whose = null // said already, in the same few words
       if (found.job === "show") shows.push(say(node, found))
       else if (!["words", "html"].includes(found.job)) steps.push([found.job, say(node, found)])
       else if (node.type === "html" && node.name === "a") shows.push(say(node, found))
@@ -383,19 +388,24 @@ export const TOP = { stack: [], places: ["page"], unknown: false }
 export function startingAt(outline, tags) {
   return tags.reduce((around, text) => {
     const [node] = readTree([{ type: "radius", text: text.replace(/\s*>$/, " />") }]) || []
-    return node ? outline.look({ ...node, children: [] }, around).around : { ...around, unknown: true }
+    return node ? outline.look({ ...node, children: [] }, around).around : { ...around, unknown: true, whose: null }
   }, TOP)
 }
 
 // Changes to the lines of a tree. Each takes the list a line is in, its
 // children's or the whole outline's, and the line.
 const isSpace = (node) => node?.type === "space"
-export function moveLine(list, node, step) {
-  const lines = visible(list), other = lines[lines.indexOf(node) + step]
+export function moveLine(list, node, step, html = true) {
+  const other = nextLine(list, node, step, html)
   if (!other) return false
   const [one, two] = [list.indexOf(node), list.indexOf(other)]
   ;[list[one], list[two]] = [other, node]
   return true
+}
+// Hidden HTML with nothing in it to see, such as a new line, is passed over.
+export function nextLine(list, node, step, html = true) {
+  const lines = visible(list).filter((one) => html || one === node || shown([one]).length), other = lines[lines.indexOf(node) + step]
+  return other || null
 }
 export function removeLine(list, node, keeping = null) {
   const at = list.indexOf(node)
@@ -418,4 +428,85 @@ export function addLine(list, node, after = null) {
   const shows = (one) => one?.type === "text" ? !/\s$/.test(one.text) : one?.type === "tag" && !one.children
   const space = last && (between ? between.text : node.type !== "html" && shows(last) && !(node.type === "text" && /^[\s,.;:]/.test(node.text)) ? " " : "")
   list.splice(at, 0, ...(space ? [{ type: "space", text: space }] : []), node)
+}
+
+// HTML that's only how things look is left out of the boxes until it's asked
+// for (Dean, 2 January 2027), and looked after: what's added goes inside the
+// same list item, and a list's bullets go when it does. A link or a picture
+// is something to see, so it's always there.
+const isQuiet = (node) => node?.type === "html" && !["a", "img"].includes(node.name)
+const isList = (node) => node?.type === "html" && ["ul", "ol"].includes(node.name)
+const WITHIN = /^(h[1-6]|b|big|cite|code|del|em|i|ins|legend|small|span|strong|sub|summary|sup|u)$/
+const html = (name, ...children) => ({ type: "html", name, children })
+const item = (node) => node.type === "html" && node.name === "li" ? node : html("li", node)
+
+export const shown = (list, all = false) => visible(list).flatMap((node) => all || !isQuiet(node) ? [node] : shown(node.children || []))
+
+// Each list a line is in, from the top, with what that list is inside.
+function chainTo(list, node, owner = null) {
+  for (const one of list) {
+    if (one === node) return [{ list, node, owner }]
+    const more = one.children && chainTo(one.children, node, one)
+    if (more) return [{ list, node: one, owner }, ...more]
+  }
+  return null
+}
+function climb(tree, node, goes) {
+  const chain = chainTo(tree, node)
+  let at = chain.length - 1
+  while (at > 0 && isQuiet(chain[at].owner) && goes(chain[at])) at--
+  return chain[at]
+}
+
+// A line with the hidden HTML that's round it alone, which goes where it goes.
+export const unitOf = (tree, node) => climb(tree, node, ({ owner }) => shown([owner]).length === 1)
+
+// The names of that HTML, from the outside in.
+export function dressOf(tree, node) {
+  const all = []
+  for (const { owner } of chainTo(tree, node).reverse()) {
+    if (!isQuiet(owner) || shown([owner]).length !== 1) break
+    all.unshift(owner)
+  }
+  return all
+}
+
+// Puts something after a line, or between it and the next one.
+export function putAfter(tree, node, made, next = null) {
+  const own = chainTo(tree, node).at(-1)
+  if (next && own.list.includes(next)) return addLine(own.list, isList(own.owner) ? item(made) : made, node)
+  const block = made.type === "html" && made.name !== "br"
+  const place = climb(tree, node, ({ owner, node: one }) => (isList(owner) && one.type !== "html") || (WITHIN.test(owner.name)) || (block && owner.name === "p"))
+  addLine(place.list, made, place.node)
+}
+
+// Puts something in a box with nothing in it to see.
+export function putIn(list, made, owner = null) {
+  const [one, ...more] = visible(list)
+  if (isQuiet(one) && one.children && !more.length && !shown([one]).length) return putIn(one.children, made, one)
+  addLine(list, isList(owner) ? item(made) : made)
+}
+
+// Takes a line out, and then any hidden HTML left with nothing in it.
+export function takeOut(tree, node, keeping = null) {
+  const chain = chainTo(tree, node)
+  removeLine(chain.at(-1).list, node, keeping)
+  for (let at = chain.length - 1; at > 0 && isQuiet(chain[at].owner) && !shown([chain[at].owner]).length; at--) removeLine(chain[at - 1].list, chain[at].owner)
+}
+
+// Something for each page, and the like, as a list with bullets. inside is
+// the list its items go in.
+export function asList(node, inside, ...first) {
+  const at = inside.length ? inside.splice(0) : first
+  inside.push(html("li", ...at))
+  return html("ul", node)
+}
+
+// The kinds of HTML one can be changed to, keeping its class.
+const ALIKE = [["ul", "ol"], ["p", "div", "h1", "h2", "h3", "h4"]]
+export const alike = (node) => node.type === "html" && ALIKE.find((names) => names.includes(node.name)) || null
+export function rename(node, name) {
+  node.open = node.open?.replace(/^<\w+/, `<${name}`)
+  delete node.close
+  node.name = name
 }
