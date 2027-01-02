@@ -88,10 +88,23 @@ export class SiteOutline {
       })
       return true
     }
+    // The form that would write just these tags, if there's one to go back to.
+    const simple = () => forms.knownAs(box.code().trim(), element)
+    const less = () => {
+      const found = simple(), range = place.toRange()
+      if (!found) return
+      editor.plugins.get("Dialog").hide()
+      if (!element && range.root.rootName !== "$graveyard") model.change((writer) => writer.setSelection(range))
+      forms.form(found.name, found.values, element)
+    }
     radius.box({
       title: element ? words.edit : forms.words.forms.outline.name, content: box.view(editor.locale),
       save: element ? radius.words.save : radius.words.insertButton, finish,
       others: [
+        { label: words.less, run: less, made: (button) => {
+          box.changed = () => { button.isVisible = Boolean(simple()) }
+          box.changed()
+        } },
         { label: forms.words.editCode, run: () => forms.asCode(box.code(), element, place.toRange(), inline(box.code())) },
         ...(element ? [{ label: forms.words.remove, run: () => { if (!gone()) radius.removeWhole(element); return true } }] : [])
       ],
@@ -208,6 +221,7 @@ class OutlineBox {
     const code = this.code()
     this.wrote.textContent = this.element?.root.rootName ? this.outline.radius.whole(this.element, code) : code
     this.codes.hidden = !code
+    this.changed?.()
     this.preview.hidden = !code || !this.outline.previewUrl
     clearTimeout(this.timer)
     if (!this.preview.hidden && code !== this.drawn) this.timer = setTimeout(() => this.ask(code), this.drawn === undefined ? 0 : DRAWING)

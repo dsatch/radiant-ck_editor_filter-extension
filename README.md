@@ -138,7 +138,8 @@ one change at a time.
 
 Under the outline is **what visitors would see**, drawn by the site as you go, for
 somebody who isn't signed in. Nothing is saved, and links and scripts don't work in
-it. **Do more**, in the other forms, opens their tags as an outline.
+it. **Do more**, in the other forms, opens their tags as an outline. **Do less** goes back
+to the form, with any changes. It's there while the form can show all of the tags.
 
 A tag that hasn't been described to the editor is shown by its own name. It can still
 be moved, removed, and added to.

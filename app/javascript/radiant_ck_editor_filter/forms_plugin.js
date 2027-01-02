@@ -76,8 +76,11 @@ export class SiteForms extends Plugin {
     return element.getAttribute(element.is("element", "radiusTag") ? "tag" : "html")
   }
 
-  knownIn(element) {
-    return known(this.codeOf(element), this.words.page, this.radius.scan(element.root).away.has(element), this.more)
+  knownIn(element) { return this.knownAs(this.codeOf(element), element) }
+
+  // The form that would write this code where element is, or on the page.
+  knownAs(code, element = null) {
+    return known(code, this.words.page, Boolean(element) && this.radius.scan(element.root).away.has(element), this.more)
   }
 
   // What to show for a tag or box, if it's a form's work.
@@ -176,7 +179,9 @@ export class SiteForms extends Plugin {
     const given = structuredClone(values)
     const write = () => form.write(given, words.page)
     const inline = () => name === "detail" || (name in this.more && !this.isBlock(name, given))
-    const began = element && write()
+    // What's there now, as its form would write it: the values may be new.
+    const now = element && this.knownIn(element)
+    const began = element && (now ? now.form.write(now.values, words.page) : this.codeOf(element))
     const gone = () => element && !element.root.rootName
     const fields = new FormFields(this, name, given, () => told())
     const content = new View(editor.locale)

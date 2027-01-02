@@ -561,7 +561,7 @@ export class RadiusTags extends Plugin {
       onHide: closed,
       actionButtons: [
         ...(finish ? [{ label: save, class: "ck-button-action", withText: true, onExecute: end(finish) }] : []),
-        ...others.map(({ label, run }) => ({ label, withText: true, onExecute: end(run) })),
+        ...others.map(({ label, run, made }) => ({ label, withText: true, onExecute: end(run), ...(made && { onCreate: made }) })),
         { label: words.cancel, withText: true, onExecute: () => dialog.hide() }
       ]
     })

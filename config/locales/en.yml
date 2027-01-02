@@ -182,6 +182,7 @@ en:
       outline:
         edit: "Tags in order, from the outside in"
         more: "Do more"
+        less: "Do less"
         noOutline: "This can only be changed here, or as code."
         choose: "choose one"
         it: "it"
